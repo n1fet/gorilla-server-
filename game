@@ -1,0 +1,2377 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>ГОРИЛЛА — 3D Parkour & Tag</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@500;700;800&display=swap">
+<style>
+:root{
+  --hud:rgba(15,22,34,.74);
+  --ink:#fff;
+  --pad:rgba(255,255,255,.22);
+  --acc:#ffb62e;
+  --bg:rgba(11,17,28,.86);
+  --card:rgba(255,255,255,.09);
+  --bd:rgba(255,255,255,.16);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#141d2b;touch-action:none;-webkit-user-select:none;user-select:none;font-family:'Rubik',system-ui,sans-serif;color:var(--ink)}
+canvas{display:block;width:100%;height:100%}
+h1,h2,.big{font-family:'Bungee',Impact,system-ui,sans-serif;font-weight:400;margin:0;letter-spacing:.5px}
+button,input,select{font:inherit;color:inherit}
+button{border:0;cursor:pointer;transition:transform .08s ease,filter .12s ease}
+button:active{transform:scale(.96)}
+
+.b{background:linear-gradient(180deg,#ffc94d,#f59e1b);color:#261500;font-family:'Bungee',Impact,system-ui;font-size:19px;padding:12px 24px;border-radius:14px;box-shadow:0 4px 0 #9e6108,0 8px 18px rgba(0,0,0,.35);display:block;margin:9px 0;min-width:240px;text-align:left}
+.b small{display:block;font-family:'Rubik',sans-serif;font-weight:500;font-size:12px;opacity:.85;margin-top:2px}
+.b.s{background:var(--card);color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.4);border:1px solid var(--bd);font-size:16px;text-align:center}
+
+#menu{position:fixed;inset:0;display:flex;padding:calc(14px + env(safe-area-inset-top,0px)) calc(24px + env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) calc(24px + env(safe-area-inset-left,0px));background:linear-gradient(95deg,var(--bg) 0,var(--bg) 52%,rgba(11,17,28,.25) 78%,transparent 100%);backdrop-filter:blur(4px);z-index:4}
+.pg{display:none;flex-direction:column;justify-content:center;width:62%;max-height:100%}
+.pg.on{display:flex}
+.pg h2{font-size:24px;margin-bottom:8px;color:var(--acc)}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:9px;overflow-y:auto;padding:4px 4px 10px 2px;touch-action:pan-y}
+.grid::-webkit-scrollbar{width:5px}
+.grid::-webkit-scrollbar-thumb{background:rgba(255,255,255,.25);border-radius:4px}
+
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:9px;text-align:center;font-size:13px;backdrop-filter:blur(6px)}
+.card.sel{outline:3px solid var(--acc);background:rgba(255,182,46,.16)}
+.sw{width:46px;height:46px;border-radius:50%;margin:0 auto 5px;border:3px solid rgba(255,255,255,.75);box-shadow:0 3px 8px rgba(0,0,0,.35)}
+.card button{margin-top:6px;padding:6px 12px;border-radius:9px;background:var(--acc);color:#261500;font-weight:800;font-size:12px;width:100%}
+.card small{display:block;opacity:.78;margin-top:2px;font-size:11px;line-height:1.25}
+
+.coin{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:calc(18px + env(safe-area-inset-right,0px));background:var(--hud);border:1px solid var(--bd);padding:7px 15px;border-radius:13px;font-weight:800;z-index:5;backdrop-filter:blur(6px)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:5px 0;background:var(--card);padding:7px 12px;border-radius:11px;border:1px solid var(--bd);font-size:13.5px}
+.row input,.row select{background:rgba(0,0,0,.35);border:1px solid var(--bd);border-radius:8px;padding:5px 9px;color:#fff;max-width:58%}
+input[type=range]{width:46%;accent-color:var(--acc)}
+
+.mpBox{overflow-y:auto;max-height:66vh;padding-right:4px;touch-action:pan-y}
+.mpPanel{background:var(--card);border:1px solid var(--bd);border-radius:13px;padding:10px 12px;margin-bottom:8px}
+.mpBtn{background:var(--acc);color:#261500;font-weight:800;padding:7px 12px;border-radius:9px;font-size:12.5px}
+.mpBtn.sec{background:rgba(255,255,255,.14);color:#fff;border:1px solid var(--bd)}
+.roomItem{display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(0,0,0,.28);border:1px solid var(--bd);border-radius:10px;padding:8px 10px;margin-top:6px;font-size:12.5px}
+.mpStatus{font-size:12px;color:#ffd257;margin-top:5px;min-height:16px}
+
+#hud{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:var(--hud);border:1px solid var(--bd);padding:7px 16px;border-radius:13px;font-size:13.5px;font-weight:700;pointer-events:none;white-space:nowrap;backdrop-filter:blur(6px);z-index:3}
+#hud.it{background:rgba(214,48,20,.9);border-color:#ff9e7d}
+#wallBadge{position:fixed;top:calc(48px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:rgba(46,204,113,.92);color:#062612;padding:4px 12px;border-radius:10px;font-size:12px;font-weight:800;pointer-events:none;z-index:3;transition:opacity .15s}
+
+.tb{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));background:var(--hud);border:1px solid var(--bd);border-radius:13px;padding:8px 13px;font-size:13px;font-weight:700;backdrop-filter:blur(6px);z-index:3}
+#pause{left:calc(14px + env(safe-area-inset-left,0px))}
+#cam{right:calc(14px + env(safe-area-inset-right,0px))}
+
+.stick{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:124px;height:124px;border-radius:50%;background:var(--pad);border:2px solid rgba(255,255,255,.78);touch-action:none;font-weight:800;font-size:13px;display:flex;justify-content:center;padding-top:6px;box-shadow:0 6px 20px rgba(0,0,0,.35);backdrop-filter:blur(4px);z-index:3}
+#L{left:calc(24px + env(safe-area-inset-left,0px))}
+#R{right:calc(24px + env(safe-area-inset-right,0px))}
+.stick i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#d8e0eb);box-shadow:0 3px 10px rgba(0,0,0,.35)}
+
+#hint{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);background:rgba(12,18,28,.88);border:1px solid var(--bd);padding:14px 20px;border-radius:16px;text-align:center;font-size:13.5px;line-height:1.5;pointer-events:none;z-index:4;max-width:490px}
+#wheel{position:fixed;left:50%;top:50%;width:0;height:0;z-index:5}
+#wheel button{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:var(--hud);border:1px solid var(--bd);font-size:24px;line-height:1.05;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+#wheel small{display:block;font-size:10px;font-weight:700}
+
+#roundEnd{position:fixed;inset:0;background:rgba(9,14,24,.88);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;z-index:8;padding:20px}
+.endBox{background:#182234;border:2px solid var(--acc);border-radius:20px;padding:24px 28px;text-align:center;max-width:380px;width:100%;box-shadow:0 12px 34px rgba(0,0,0,.55)}
+.endBox h2{color:var(--acc);font-size:26px;margin-bottom:8px}
+.endCoins{font-size:32px;font-weight:800;color:#ffd257;margin:12px 0 18px}
+
+#rot{display:none;position:fixed;inset:0;z-index:9;background:#141d2b;align-items:center;justify-content:center;text-align:center;font-size:20px;font-weight:700;padding:30px}
+@media (orientation:portrait){#rot{display:flex}}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+
+<div id="menu">
+ <div class="pg on" id="main">
+  <h1 class="big" style="font-size:50px;color:var(--acc);text-shadow:0 4px 0 #7a4a08" id="tTitle">ГОРИЛЛА</h1>
+  <div style="opacity:.85;margin-bottom:10px;font-size:14px" id="tSub">Паркур руками • Лазание по башням • 30 NPC</div>
+  <button class="b" data-go="mode" id="bPlay">Играть<small id="bPlaySub">Песочница на 8 картах или Догонялки (2 мин)</small></button>
+  <button class="b" data-go="mp" id="bMp">Мультиплеер<small id="bMpSub">Создать сервер или зайти к другу по коду комнаты</small></button>
+  <button class="b s" data-go="shop" id="bShop">Магазин скинов</button>
+  <button class="b s" data-go="set" id="bSet">Настройки</button>
+ </div>
+
+ <div class="pg" id="mode">
+  <h2 id="tMode">Выбери режим</h2>
+  <button class="b" data-play="sand" id="bSand">Песочница<small id="bSandSub">Свободный паркур по любой из 8 локаций</small></button>
+  <button class="b" data-play="tag" id="bTag">Догонялки (Лава — 2 мин)<small id="bTagSub">30 ботов-горилл, раунд 120 сек и награда монетами</small></button>
+  <button class="b s" data-go="main" id="bBackMode">Назад</button>
+ </div>
+
+ <div class="pg" id="mp">
+  <h2 id="tMp">Мультиплеер / Серверы</h2>
+  <div class="mpBox">
+    <div class="mpPanel">
+      <div class="row"><span>Имя игрока</span><input id="mpNick" maxlength="16" placeholder="Горилла"></div>
+      <div class="row">
+        <span>Сеть</span>
+        <select id="mpNetMode">
+          <option value="ws">Сервер (WebSocket)</option>
+          <option value="local">2 вкладки (без сервера)</option>
+        </select>
+      </div>
+      <div class="row" id="mpWsRow"><span>Адрес сервера</span><input id="mpWsUrl" placeholder="wss://gorilla-server-bjw8.onrender.com"></div>
+      <div class="mpStatus" id="mpStatus">Готово к созданию или подключению</div>
+    </div>
+
+    <div class="mpPanel">
+      <b>Создать свой сервер / комнату</b>
+      <div class="row"><span>Название</span><input id="mpRoomName" maxlength="24" placeholder="Сервер друзей"></div>
+      <div class="row">
+        <span>Карта</span>
+        <select id="mpMap"></select>
+      </div>
+      <div class="row">
+        <span>Режим</span>
+        <select id="mpGameMode">
+          <option value="sand">Песочница</option>
+          <option value="tag">Догонялки (Лава)</option>
+        </select>
+      </div>
+      <button class="mpBtn" id="mpCreateBtn" style="width:100%;margin-top:6px">Создать сервер и войти</button>
+    </div>
+
+    <div class="mpPanel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <b>Зайти по коду комнаты</b>
+        <button class="mpBtn sec" id="mpRefreshBtn">Обновить список</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <input id="mpJoinCode" maxlength="6" placeholder="КОД (напр. AB12C)" style="flex:1;background:rgba(0,0,0,.35);border:1px solid var(--bd);border-radius:8px;padding:7px 10px;text-transform:uppercase">
+        <button class="mpBtn" id="mpJoinBtn">Войти</button>
+      </div>
+      <div id="mpRoomList"></div>
+    </div>
+  </div>
+  <button class="b s" data-go="main" style="min-width:0;margin-top:8px" id="bBackMp">Назад</button>
+ </div>
+
+ <div class="pg" id="maps">
+  <h2 id="tMaps">Выбор локации (8 карт)</h2>
+  <div class="grid" id="mapg" style="max-height:66vh"></div>
+  <button class="b s" data-go="mode" style="min-width:0;margin-top:8px" id="bBackMaps">Назад</button>
+ </div>
+
+ <div class="pg" id="shop">
+  <h2 id="tShop">Магазин скинов</h2>
+  <div class="grid" id="skg" style="max-height:66vh"></div>
+  <button class="b s" data-go="main" style="min-width:0;margin-top:8px" id="bBackShop">Назад</button>
+ </div>
+
+ <div class="pg" id="set">
+  <h2 id="tSet">Настройки</h2>
+  <div class="row"><span id="lSens">Чувствительность камеры</span><input type="range" id="sens" min=".5" max="2" step=".1"></div>
+  <div class="row"><span id="lLang">Язык / Language</span><button class="b s" id="langBtn" style="margin:0;min-width:0;padding:6px 14px"></button></div>
+  <div class="row"><span id="lQ">Качество графики</span><button class="b s" id="q" style="margin:0;min-width:0;padding:6px 14px"></button></div>
+  <div class="row"><span id="lVw">Вид по умолчанию</span><button class="b s" id="vw" style="margin:0;min-width:0;padding:6px 14px"></button></div>
+  <div class="row"><span id="lSw">Стики рук</span><button class="b s" id="sw" style="margin:0;min-width:0;padding:6px 14px"></button></div>
+  <div class="row"><span id="lRst">Прогресс</span><button class="b s" id="rst" style="margin:0;min-width:0;padding:6px 14px">Сбросить</button></div>
+  <button class="b s" data-go="main" style="min-width:0" id="bBackSet">Назад</button>
+ </div>
+</div>
+
+<div class="coin" id="coin"></div>
+<div id="hud" class="hide"></div>
+<div id="wallBadge" class="hide"></div>
+<button class="tb hide" id="pause">☰ Меню</button>
+<button class="tb hide" id="cam"></button>
+
+<div id="hint" class="hide"></div>
+
+<div id="roundEnd" class="hide">
+  <div class="endBox">
+    <h2 id="endTitle">РАУНД ОКОНЧЕН!</h2>
+    <div style="opacity:.85;font-size:14px" id="endSub">2 минуты догонялок позади</div>
+    <div class="endCoins" id="endCoins">+0 🪙</div>
+    <div style="opacity:.75;font-size:12px" id="endBack">Возврат в главное меню...</div>
+  </div>
+</div>
+
+<div class="stick hide" id="L"><i></i>Л</div>
+<div class="stick hide" id="R"><i></i>П</div>
+<button class="tb hide" id="emo" style="top:auto;bottom:calc(154px + env(safe-area-inset-bottom,0px));right:calc(32px + env(safe-area-inset-right,0px));font-size:24px;border-radius:50%;width:54px;height:54px;padding:0">🖐</button>
+<div id="wheel" class="hide"></div>
+<div id="rot">Поверни телефон горизонтально 📱↻</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const T = THREE, $ = id => document.getElementById(id), cl = (x, a, b) => Math.max(a, Math.min(b, x));
+
+let S = {
+  coins: 150, own: [0, 1], skin: 1, sens: 1, q: 1, view: 2, swap: 1, lang: 'ru',
+  nick: 'Горилла', wsUrl: 'wss://gorilla-server-bjw8.onrender.com', netMode: 'ws'
+};
+try { Object.assign(S, JSON.parse(localStorage.getItem('gorilla_mp_v1') || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem('gorilla_mp_v1', JSON.stringify(S)); } catch (e) {} };
+
+const LOC = {
+  ru: {
+    title: 'ГОРИЛЛА',
+    sub: 'Паркур руками • Лазание по башням • Мультиплеер',
+    play: 'Играть',
+    playSub: 'Песочница на 8 картах или Догонялки (2 мин)',
+    mp: 'Мультиплеер',
+    mpSub: 'Создать сервер или зайти к другу по коду комнаты',
+    shop: 'Магазин скинов',
+    set: 'Настройки',
+    modeTitle: 'Выбери режим',
+    sand: 'Песочница',
+    sandSub: 'Свободный паркур по любой из 8 локаций',
+    tag: 'Догонялки (Лава — 2 мин)',
+    tagSub: '30 ботов-горилл, раунд 120 сек и награда монетами',
+    back: 'Назад',
+    mapsTitle: 'Выбор локации (8 карт)',
+    shopTitle: 'Магазин скинов',
+    setTitle: 'Настройки',
+    sens: 'Чувствительность камеры',
+    langLabel: 'Язык / Language',
+    langVal: 'Русский',
+    qLabel: 'Качество графики',
+    qHigh: 'Высокое',
+    qLow: 'Лёгкое',
+    vwLabel: 'Вид камеры',
+    swLabel: 'Стики рук',
+    swSwap: 'Поменяны',
+    swNorm: 'Обычные',
+    rstLabel: 'Прогресс',
+    rstBtn: 'Сбросить',
+    rstSure: 'Точно?',
+    menuBtn: '☰ Меню',
+    camPrefix: 'Камера: ',
+    views: ['1-е лицо', '2-е лицо (в лицо)', '3-е лицо', '4-е лицо (Roblox)', 'Свободная'],
+    leftStick: 'Л',
+    rightStick: 'П',
+    wallTower: '🧱 БАШНЯ — левый стик вверх у края сам закинет наверх!',
+    wallMantle: '🦍 Заползаем на башню...',
+    hint: '<b>Управление:</b><br>• <b>Зажал и тянешь ВВЕРХ:</b> спокойный шаг без прыжков (по ступенькам и краям).<br>• <b>Резкий рывок/прыжок:</b> дёрни стик — прыжок или разгон.<br>• <b>У высокой башни:</b> левый стик вверх у края — сам заползёт на башню.<br>• По ступенькам, кактусам и декорациям персонаж не цепляется как на башню.',
+    endTitle: 'РАУНД ОКОНЧЕН!',
+    endSub: '2 минуты догонялок позади',
+    endBack: 'Возврат в главное меню...',
+    youLava: '🔥 ТЫ ЛАВА — ЗАДЕВАЙ БОТОВ!',
+    runLava: '🏃 УБЕГАЙ! Лава: ',
+    sandHud: 'Песочница · ',
+    botLabel: 'Бот',
+    lavaLabel: 'ЛАВА',
+    youLabel: 'ТЫ',
+    equipped: 'Надето',
+    owned: 'Куплено',
+    wear: 'Надеть',
+    buy: 'Купить',
+    noCoins: 'Мало 🪙',
+    rot: 'Поверни телефон горизонтально 📱↻',
+    emotes: [['✊', 'Кулак'], ['☝️', 'Один'], ['✌️', 'Два'], ['🖖', 'Три'], ['👋', 'Привет'], ['🙌', 'Ура'], ['💃', 'Танец']],
+    skins: [
+      'Классика', 'Оригинал (Лайм)', 'Уголь', 'Снежок', 'Банан', 'Мох', 'Океан', 'Малина',
+      'Бирюза', 'Фиолет', 'Мята', 'Шоколад', 'Лаванда', 'Лёд', 'Индиго', 'Неон',
+      'Киберпанк', 'Хаки', 'Космос', 'Золото', 'Радуга', 'Альбинос', 'Магма', 'Токсик', 'Тень'
+    ],
+    maps: [
+      ['Белый город', 'Ступени, блоки, башни'],
+      ['Каньон-Лабиринт', 'Ущелья, арки и башни'],
+      ['Мега-Бункер', 'Коридоры, этажи и башни'],
+      ['Узкие Переулки', 'Высокие башни до 26м'],
+      ['Лесная поляна', 'Деревья, валуны и холм'],
+      ['Снежные пики', 'Ледники и высокие башни'],
+      ['Пустыня', 'Пирамиды и кактусы'],
+      ['Небесные острова', 'Острова в ночном небе']
+    ]
+  },
+  en: {
+    title: 'GORILLA',
+    sub: 'Arm Parkour • Tower Climbing • Multiplayer',
+    play: 'Play',
+    playSub: 'Sandbox (8 maps) or Tag (2 min round)',
+    mp: 'Multiplayer',
+    mpSub: 'Create server or join friend by room code',
+    shop: 'Skin Shop',
+    set: 'Settings',
+    modeTitle: 'Choose Mode',
+    sand: 'Sandbox',
+    sandSub: 'Free parkour across any of 8 maps',
+    tag: 'Tag (Lava — 2 min)',
+    tagSub: '30 gorilla bots, 120s round & coin reward',
+    back: 'Back',
+    mapsTitle: 'Select Map (8 Maps)',
+    shopTitle: 'Skin Shop',
+    setTitle: 'Settings',
+    sens: 'Camera Sensitivity',
+    langLabel: 'Язык / Language',
+    langVal: 'English',
+    qLabel: 'Graphics Quality',
+    qHigh: 'High',
+    qLow: 'Low',
+    vwLabel: 'Camera View',
+    swLabel: 'Hand Sticks',
+    swSwap: 'Swapped',
+    swNorm: 'Normal',
+    rstLabel: 'Progress',
+    rstBtn: 'Reset',
+    rstSure: 'Sure?',
+    menuBtn: '☰ Menu',
+    camPrefix: 'Cam: ',
+    views: ['1st Person', '2nd Person (Front)', '3rd Person', '4th Person (Roblox)', 'Free Cam'],
+    leftStick: 'L',
+    rightStick: 'R',
+    wallTower: '🧱 TOWER — hold Left stick UP near top edge to auto-mantle!',
+    wallMantle: '🦍 Climbing onto tower...',
+    hint: '<b>Controls:</b><br>• <b>Hold stick UP:</b> calm walk with NO jumps (great on stairs & ledges).<br>• <b>Flick stick:</b> jump or lunge.<br>• <b>Near tower top:</b> Left stick UP auto-climbs onto the tower.<br>• Stairs, cacti & decor never trigger tower climbing.',
+    endTitle: 'ROUND OVER!',
+    endSub: '2 minutes of Tag finished',
+    endBack: 'Returning to main menu...',
+    youLava: '🔥 YOU ARE LAVA — TAG BOTS!',
+    runLava: '🏃 RUN! Lava: ',
+    sandHud: 'Sandbox · ',
+    botLabel: 'Bot',
+    lavaLabel: 'LAVA',
+    youLabel: 'YOU',
+    equipped: 'Equipped',
+    owned: 'Owned',
+    wear: 'Equip',
+    buy: 'Buy',
+    noCoins: 'Need 🪙',
+    rot: 'Rotate phone to landscape 📱↻',
+    emotes: [['✊', 'Fist'], ['☝️', 'One'], ['✌️', 'Two'], ['🖖', 'Three'], ['👋', 'Wave'], ['🙌', 'Hooray'], ['💃', 'Dance']],
+    skins: [
+      'Classic', 'Original Lime', 'Charcoal', 'Snowball', 'Banana', 'Moss', 'Ocean', 'Raspberry',
+      'Turquoise', 'Violet', 'Mint', 'Chocolate', 'Lavender', 'Ice', 'Indigo', 'Neon',
+      'Cyberpunk', 'Khaki', 'Space', 'Gold', 'Rainbow', 'Albino', 'Magma', 'Toxic', 'Shadow'
+    ],
+    maps: [
+      ['White City', 'Stairs, blocks & towers'],
+      ['Canyon Maze', 'Canyons, arches & towers'],
+      ['Mega Bunker', 'Corridors, floors & towers'],
+      ['Narrow Alleys', 'Tall towers up to 26m'],
+      ['Forest Glade', 'Trees, boulders & hill'],
+      ['Snow Peaks', 'Glaciers & tall towers'],
+      ['Desert', 'Pyramids & cacti'],
+      ['Sky Islands', 'Floating night islands']
+    ]
+  }
+};
+
+const L10N = () => LOC[S.lang] || LOC.ru;
+
+const SK_BASE = [
+  ['#2f3b52', 0], ['#4f8f29', 0], ['#22262e', 40], ['#f2f5f8', 60], ['#f0e03a', 80],
+  ['#5d7f3a', 80], ['#2f7fb8', 100], ['#c2306a', 100], ['#1fb5b0', 120], ['#7a4fb0', 120],
+  ['#5fcfae', 140], ['#5a3a24', 140], ['#b9a1e8', 160], ['#9fd8ee', 180], ['#3b3fa8', 200],
+  ['#20e070', 260], ['#e0209a', 300], ['#7a7a3a', 340], ['#1c1450', 400], ['#d4a72c', 500],
+  ['#ff4040', 650], ['#ffffff', 700], ['#b81d13', 750], ['#76ff03', 800], ['#0d0d12', 900]
+];
+
+const ren = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+ren.shadowMap.enabled = true;
+ren.shadowMap.type = T.PCFSoftShadowMap;
+ren.outputEncoding = T.sRGBEncoding;
+ren.toneMapping = T.ACESFilmicToneMapping;
+ren.toneMappingExposure = 1.08;
+document.body.prepend(ren.domElement);
+
+const scene = new T.Scene();
+const cam = new T.PerspectiveCamera(70, 1, 0.1, 900);
+cam.rotation.order = 'YXZ';
+
+function rs() {
+  ren.setPixelRatio(S.q ? Math.min(devicePixelRatio, 2) : 1);
+  ren.setSize(innerWidth, innerHeight);
+  cam.aspect = innerWidth / innerHeight;
+  cam.updateProjectionMatrix();
+}
+addEventListener('resize', rs);
+rs();
+
+const hemiLight = new T.HemisphereLight(0xdbeeff, 0x7c7668, 0.85);
+scene.add(hemiLight);
+
+const sun = new T.DirectionalLight(0xfff5e4, 1.05);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+const sc = sun.shadow.camera;
+sc.left = sc.bottom = -55;
+sc.right = sc.top = 55;
+sc.near = 5;
+sc.far = 260;
+sun.shadow.bias = -0.0004;
+scene.add(sun, sun.target);
+
+const rimLight = new T.DirectionalLight(0x88b8ff, 0.35);
+rimLight.position.set(-40, 35, -50);
+scene.add(rimLight);
+
+function mk(w, fn, near) {
+  const c = document.createElement('canvas');
+  c.width = c.height = w;
+  fn(c.getContext('2d'));
+  const t = new T.CanvasTexture(c);
+  t.wrapS = t.wrapT = T.RepeatWrapping;
+  t.anisotropy = 8;
+  if (near) t.magFilter = t.minFilter = T.NearestFilter;
+  return t;
+}
+
+const furTex = mk(128, x => {
+  x.fillStyle = '#dcdcdc';
+  x.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 4200; i++) {
+    const v = 165 + (Math.random() * 88) | 0;
+    x.fillStyle = `rgb(${v},${v},${v})`;
+    x.fillRect(Math.random() * 128, Math.random() * 128, 1.3, 2.5 + Math.random() * 4);
+  }
+});
+furTex.repeat.set(6, 8);
+
+const furBump = mk(128, x => {
+  x.fillStyle = '#808080';
+  x.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 3600; i++) {
+    const v = 90 + (Math.random() * 140) | 0;
+    x.fillStyle = `rgb(${v},${v},${v})`;
+    x.fillRect(Math.random() * 128, Math.random() * 128, 1.4, 3 + Math.random() * 4);
+  }
+});
+furBump.repeat.set(6, 8);
+
+const dcv = document.createElement('canvas');
+dcv.width = 512;
+dcv.height = 736;
+{
+  const x = dcv.getContext('2d'), R = Math.random;
+  const sp = (cx, cy, rx, ry, col) => {
+    x.save();
+    x.beginPath();
+    x.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    x.clip();
+    x.fillStyle = col;
+    x.fillRect(0, 0, 512, 736);
+    for (let i = 0; i < 1600; i++) {
+      const v = 165 + (R() * 75) | 0;
+      x.fillStyle = `rgb(${v},${v},${v + 5})`;
+      x.fillRect(cx - rx + R() * rx * 2, cy - ry + R() * ry * 2, 2.5, 4);
+    }
+    x.restore();
+  };
+  sp(256, 470, 62, 114, '#c0c5cc');
+  sp(256, 166, 72, 62, '#b2b8c2');
+
+  [-1, 1].forEach(s => {
+    const ex = 256 + s * 31, ey = 140;
+    x.fillStyle = '#f8fafc';
+    x.beginPath();
+    x.ellipse(ex, ey, 19, 17, 0, 0, Math.PI * 2);
+    x.fill();
+
+    x.fillStyle = '#1f232b';
+    x.beginPath();
+    x.arc(ex, ey + 2, 10.5, 0, Math.PI * 2);
+    x.fill();
+
+    x.fillStyle = '#050608';
+    x.beginPath();
+    x.arc(ex, ey + 2, 5.5, 0, Math.PI * 2);
+    x.fill();
+
+    x.fillStyle = '#ffffff';
+    x.beginPath();
+    x.arc(ex - 3.5, ey - 2, 2.8, 0, Math.PI * 2);
+    x.fill();
+
+    x.fillStyle = '#a6acb6';
+    x.beginPath();
+    x.ellipse(ex, ey - 3, 20, 11, 0, Math.PI, Math.PI * 2);
+    x.fill();
+
+    x.strokeStyle = '#2c3038';
+    x.lineWidth = 3.2;
+    x.beginPath();
+    x.moveTo(ex - 19, ey - 3);
+    x.lineTo(ex + 19, ey - 3);
+    x.stroke();
+
+    x.fillStyle = '#2d3138';
+    x.beginPath();
+    x.ellipse(256 + s * 9, 178, 4.8, 3.4, s * 0.2, 0, Math.PI * 2);
+    x.fill();
+  });
+
+  x.strokeStyle = '#262930';
+  x.lineWidth = 3.4;
+  x.beginPath();
+  x.moveTo(232, 202);
+  x.quadraticCurveTo(256, 206, 280, 202);
+  x.stroke();
+}
+const decT = new T.CanvasTexture(dcv);
+decT.anisotropy = 8;
+
+const GRAYM = new T.MeshStandardMaterial({
+  color: 0x9ea4ae,
+  map: furTex,
+  bumpMap: furBump,
+  bumpScale: 0.015,
+  roughness: 0.85,
+  metalness: 0.02,
+  skinning: true
+});
+
+const DECM = new T.MeshStandardMaterial({
+  map: decT,
+  bumpMap: furBump,
+  bumpScale: 0.01,
+  roughness: 0.82,
+  alphaTest: 0.5,
+  skinning: true,
+  polygonOffset: true,
+  polygonOffsetFactor: -2,
+  polygonOffsetUnits: -2
+});
+
+function makeMarkerSprite(label, isLava) {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 140;
+  const ctx = c.getContext('2d');
+  drawMarkerCanvas(ctx, c, label, isLava);
+  const tex = new T.CanvasTexture(c);
+  tex.anisotropy = 4;
+  const mat = new T.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+  const sp = new T.Sprite(mat);
+  sp.scale.set(1.55, 0.85, 1);
+  sp.position.set(0, 2.08, 0);
+  sp.renderOrder = 10;
+  return { sprite: sp, canvas: c, texture: tex };
+}
+
+function drawMarkerCanvas(ctx, c, label, isLava) {
+  ctx.clearRect(0, 0, c.width, c.height);
+  ctx.font = '800 24px Rubik, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = isLava ? '#ff7654' : '#ffffff';
+  ctx.strokeStyle = 'rgba(0,0,0,0.82)';
+  ctx.lineWidth = 5;
+  ctx.strokeText(label, 128, 32);
+  ctx.fillText(label, 128, 32);
+
+  if (isLava) {
+    ctx.beginPath();
+    ctx.moveTo(98, 48);
+    ctx.lineTo(158, 48);
+    ctx.lineTo(128, 102);
+    ctx.closePath();
+    ctx.fillStyle = '#ff1f1f';
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#3b0202';
+    ctx.stroke();
+  }
+}
+
+function updateMarker(markerObj, label, isLava) {
+  const ctx = markerObj.canvas.getContext('2d');
+  drawMarkerCanvas(ctx, markerObj.canvas, label, isLava);
+  markerObj.texture.needsUpdate = true;
+}
+
+const X = (a, b) => a.map((v, i) => v + b[i]);
+const Xs = (a, s) => a.map(v => v * s);
+const Xd = (a, b) => a.map((v, i) => v - b[i]);
+const Xc = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const Xn = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
+const c01 = x => cl(x, 0, 1);
+
+let GEO = null;
+function geoBuild() {
+  if (GEO) return GEO;
+  const P = [], SI = [], SW = [], TR = [];
+  const vert = (p, w) => {
+    const n = P.length / 3;
+    P.push(...p);
+    w = w.filter(a => a[1] > 0.001).sort((a, b) => b[1] - a[1]).slice(0, 4);
+    const t = w.reduce((q, a) => q + a[1], 0) || 1;
+    for (let i = 0; i < 4; i++) {
+      SI.push(w[i] ? w[i][0] : 0);
+      SW.push(w[i] ? w[i][1] / t : 0);
+    }
+    return n;
+  };
+  const tri = (a, b, c, m, d) => TR.push([a, b, c, m, d]);
+
+  function loft(rings, u, v, m, d, pw, n, capA = true, capB = true) {
+    const ids = rings.map(Rg => {
+      const row = [];
+      for (let k = 0; k < n; k++) {
+        const a = k / n * 6.2832, c = Math.cos(a), s = Math.sin(a), e = 2 / pw;
+        const cx = Math.sign(c) * Math.abs(c) ** e, sx = Math.sign(s) * Math.abs(s) ** e;
+        row.push(vert([0, 1, 2].map(q => Rg.c[q] + u[q] * cx * Rg.r[0] + v[q] * sx * Rg.r[1]), Rg.w));
+      }
+      return row;
+    });
+    for (let i = 0; i < ids.length - 1; i++) {
+      for (let k = 0; k < n; k++) {
+        const k2 = (k + 1) % n;
+        const a = ids[i][k], b = ids[i][k2], c = ids[i + 1][k], e = ids[i + 1][k2];
+        tri(a, b, c, m, d);
+        tri(b, e, c, m, d);
+      }
+    }
+    if (capA) {
+      const Rg = rings[0], o = vert(Rg.c, Rg.w);
+      for (let k = 0; k < n; k++) tri(o, ids[0][(k + 1) % n], ids[0][k], m, d);
+    }
+    if (capB) {
+      const L = ids.length - 1, Rg = rings[L], o = vert(Rg.c, Rg.w);
+      for (let k = 0; k < n; k++) tri(o, ids[L][k], ids[L][(k + 1) % n], m, d);
+    }
+  }
+
+  function tube(A, B, r0, r1, wf, m, d, N = 8, n = 14, bulge = 0) {
+    const D = Xd(B, A), dir = Xn(D);
+    let u = Xn(Xc(dir, [0, 0, 1]));
+    if (Math.abs(dir[2]) > 0.9) u = [1, 0, 0];
+    const v = Xc(dir, u), rings = [];
+    const add = (t, r, off) => {
+      const c = X(X(A, Xs(D, t)), Xs(dir, off));
+      rings.push({ c, r: [r, r], w: wf(c) });
+    };
+    add(0, r0 * 0.55, -r0 * 0.45);
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      add(t, r0 + (r1 - r0) * t + bulge * Math.sin(t * 3.1416), 0);
+    }
+    add(1, r1 * 0.55, r1 * 0.45);
+    loft(rings, u, v, m, d, 2, n);
+  }
+
+  function blob(c, rx, ry, rz, w, m, d, n, N) {
+    const rings = [];
+    for (let i = 0; i <= N; i++) {
+      const f = -1.5708 + i / N * 3.1416, q = Math.max(0.001, Math.cos(f));
+      rings.push({ c: [c[0], c[1] + ry * Math.sin(f), c[2]], r: [rx * q, rz * q], w });
+    }
+    loft(rings, [1, 0, 0], [0, 0, -1], m, d, 2, n, false, false);
+  }
+
+  const wb = b => () => [[b, 1]];
+
+  const ty = [
+    [-0.31, 0.08, 0.07],
+    [-0.28, 0.19, 0.14],
+    [-0.21, 0.235, 0.165],
+    [-0.06, 0.245, 0.17],
+    [0.09, 0.26, 0.175],
+    [0.23, 0.295, 0.175],
+    [0.33, 0.26, 0.155],
+    [0.41, 0.15, 0.115]
+  ];
+  loft(ty.map(([y, a, b]) => {
+    const h = c01((y - 0.3) / 0.12) * 0.8;
+    return { c: [0, y, 0], r: [a, b], w: [[0, 1 - h], [1, h]] };
+  }), [1, 0, 0], [0, 0, -1], 0, 1, 2.7, 18);
+
+  blob([0, 0.37, 0], 0.265, 0.075, 0.145, [[0, 1]], 0, 0, 16, 10);
+  blob([0, 0.575, -0.02], 0.175, 0.17, 0.16, [[1, 1]], 0, 1, 26, 18);
+  [-1, 1].forEach(s => blob([s * 0.176, 0.575, -0.01], 0.024, 0.06, 0.048, [[1, 1]], 1, 0, 12, 8));
+
+  [-1, 1].forEach(s => {
+    const base = s < 0 ? 2 : 11, bx = s * 0.295;
+    const aw = c => {
+      const d = 0.27 - c[1];
+      const wf = c01((d - 0.44) / 0.16);
+      const wh = c01((d - 0.98) / 0.12);
+      const ws = c01((0.12 - d) / 0.22) * 0.55;
+      return [[0, (1 - wf) * ws], [base, (1 - wf) * (1 - ws)], [base + 1, wf * (1 - wh)], [base + 2, wh]];
+    };
+    tube([bx, 0.27, 0], [bx, -0.26, 0], 0.105, 0.082, aw, 0, 0, 8, 12, 0.014);
+    tube([bx, -0.26, 0], [bx, -0.78, 0], 0.082, 0.052, aw, 0, 0, 8, 12);
+    tube([bx, -0.78, 0], [bx, -0.89, 0], 0.052, 0.046, wb(base + 2), 1, 0, 4, 10);
+    [[-0.028, 3], [0.028, 5]].forEach(([dx, o]) => {
+      const x = bx + dx;
+      tube([x, -0.88, 0], [x, -0.97, 0], 0.023, 0.019, wb(base + o), 1, 0, 3, 10);
+      tube([x, -0.97, 0], [x, -1.055, 0], 0.019, 0.008, wb(base + o + 1), 1, 0, 3, 10);
+    });
+    const T0 = [bx + s * 0.045, -0.83, -0.015];
+    const T1 = X(T0, [s * 0.026, -0.06, 0]);
+    const T2 = X(T1, [s * 0.022, -0.05, 0]);
+    tube(T0, T1, 0.024, 0.02, wb(base + 7), 1, 0, 3, 10);
+    tube(T1, T2, 0.02, 0.009, wb(base + 8), 1, 0, 3, 10);
+  });
+
+  const n = P.length / 3, uv = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) {
+    uv[i * 2] = (P[i * 3] + 0.4) / 0.8;
+    uv[i * 2 + 1] = (P[i * 3 + 1] + 0.35) / 1.15;
+  }
+
+  const I0 = [], I1 = [], I2 = [], pp = i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]];
+  TR.forEach(([a, b, c, m, d]) => {
+    (m ? I1 : I0).push(a, b, c);
+    if (d) {
+      const A = pp(a), B = pp(b), C = pp(c);
+      const cr = Xc(Xd(B, A), Xd(C, A)), L = Math.hypot(...cr) || 1;
+      const cy = (A[1] + B[1] + C[1]) / 3, cx = (A[0] + B[0] + C[0]) / 3;
+      if (cr[2] / L < -0.25 && cy > -0.3 && cy < 0.76 && Math.abs(cx) < 0.36) I2.push(a, b, c);
+    }
+  });
+
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
+  g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  g.setAttribute('skinIndex', new T.Uint16BufferAttribute(SI, 4));
+  g.setAttribute('skinWeight', new T.Float32BufferAttribute(SW, 4));
+  g.setIndex(I0.concat(I1));
+  g.computeVertexNormals();
+  g.setIndex(I0.concat(I1, I2));
+  g.addGroup(0, I0.length, 0);
+  g.addGroup(I0.length, I1.length, 1);
+  g.addGroup(I0.length + I1.length, I2.length, 2);
+  return GEO = g;
+}
+
+function gorilla(labelText = '', showAlways = false) {
+  const fur = new T.MeshStandardMaterial({
+    color: 0xffffff,
+    map: furTex,
+    bumpMap: furBump,
+    bumpScale: 0.016,
+    roughness: 0.86,
+    metalness: 0.02,
+    skinning: true
+  });
+  const root = new T.Group(), inner = new T.Group();
+  inner.position.y = 1.02;
+  root.add(inner);
+
+  const bones = [], bn = (x, y, z, p) => {
+    const b = new T.Bone();
+    b.position.set(x, y, z);
+    if (p) p.add(b);
+    bones.push(b);
+    return b;
+  };
+  const body = bn(0, 0, 0), head = bn(0, 0.45, -0.02, body), sh = [], el = [], fi = [];
+  [-1, 1].forEach(s => {
+    const u = bn(s * 0.295, 0.27, 0, body);
+    const f = bn(0, -0.53, 0, u);
+    const h = bn(0, -0.52, 0, f);
+    const a1 = bn(-0.028, -0.1, 0, h), a2 = bn(0, -0.09, 0, a1);
+    const b1 = bn(0.028, -0.1, 0, h), b2 = bn(0, -0.09, 0, b1);
+    const t1 = bn(s * 0.045, -0.05, -0.015, h), t2 = bn(s * 0.026, -0.06, 0, t1);
+    sh.push(u); el.push(f); fi.push([a1, a2, b1, b2, t1, t2]);
+  });
+
+  const mesh = new T.SkinnedMesh(geoBuild(), [fur, GRAYM, DECM]);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.frustumCulled = false;
+  mesh.add(body);
+  inner.add(mesh);
+  root.updateMatrixWorld(true);
+  mesh.bind(new T.Skeleton(bones));
+
+  const marker = labelText ? makeMarkerSprite(labelText, false) : null;
+  if (marker) {
+    marker.sprite.visible = showAlways;
+    root.add(marker.sprite);
+  }
+
+  return { root, inner, fur, sh, el, fi, ph: 0, sk: 1, lava: false, marker, labelText, showAlways };
+}
+
+function skin(g, i, lava) {
+  const loc = L10N();
+  g.sk = i;
+  g.lava = lava;
+  g.fur.color.set(lava ? '#ff6a00' : SK_BASE[i][0]);
+  if (g.marker) {
+    g.marker.sprite.visible = (mode === 'tag') || g.showAlways;
+    const txt = lava ? loc.lavaLabel : (g.labelText || loc.botLabel);
+    updateMarker(g.marker, txt, lava);
+  }
+}
+
+let world, B, G0, boxes = [], sd = 7, MI = 0;
+const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+const mc = (c, r = 0.85) => new T.MeshStandardMaterial({ color: c, roughness: r, metalness: 0.05 });
+
+function hit(p, e, b) {
+  return p.x + e.r > b.x0 && p.x - e.r < b.x1 &&
+         p.z + e.r > b.z0 && p.z - e.r < b.z1 &&
+         p.y + e.h > b.y0 && p.y < b.y1;
+}
+
+function addBox(x, z, w, d, y0, y1, m = B, cell = 2.0, kind = null) {
+  const h = y1 - y0;
+  if (h <= 0 || w <= 0 || d <= 0) return;
+  const g = new T.BoxGeometry(w, h, d), uv = g.attributes.uv;
+  const dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+  for (let i = 0; i < 24; i++) {
+    const f = dims[i >> 2];
+    uv.setXY(i, uv.getX(i) * f[0] / cell, uv.getY(i) * f[1] / cell);
+  }
+  const o = new T.Mesh(g, m);
+  o.position.set(x, y0 + h / 2, z);
+  o.castShadow = true;
+  o.receiveShadow = true;
+  world.add(o);
+
+  const autoKind = kind || (h <= 2.65 ? 'step' : (Math.min(w, d) >= 1.5 && h >= 3.6 ? 'tower' : 'decor'));
+  boxes.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y0, y1, kind: autoKind });
+}
+
+const gnd = s => addBox(0, 0, s, s, -3, 0, [B, B, G0, B, B, B], 6, 'step');
+const walls = (s, h, m) => {
+  const half = s / 2 + 1;
+  [[0, -half, s + 4, 2], [0, half, s + 4, 2], [-half, 0, 2, s], [half, 0, 2, s]].forEach(a => addBox(a[0], a[1], a[2], a[3], 0, h, m, 2.5, 'tower'));
+};
+const R = (a, b) => a + rnd() * (b - a);
+const far = (x, z, sx, sz, r) => Math.hypot(x - sx, z - sz) > r;
+const PH = 2.4;
+
+function stairs(cx, cz, dx, dz, wd, steps = 5, maxH = PH) {
+  for (let i = 1; i <= steps; i++) {
+    const o = i * 1.25 - 0.62, h = maxH - (i - 1) * (maxH / steps);
+    const x = cx + dx * o, z = cz + dz * o;
+    dx ? addBox(x, z, 1.25, wd, 0, h, B, 2, 'step') : addBox(x, z, wd, 1.25, 0, h, B, 2, 'step');
+  }
+}
+
+function city() {
+  gnd(140); walls(140, 14, B);
+  addBox(0, -16, 48, 16, 0, PH, B, 2, 'step');
+  addBox(0, 16, 48, 16, 0, PH, B, 2, 'step');
+  addBox(-16, 0, 16, 16, 0, PH, B, 2, 'step');
+  addBox(16, 0, 16, 16, 0, PH, B, 2, 'step');
+  stairs(0, -8, 0, 1, 4.5); stairs(0, 24, 0, 1, 5); stairs(0, -24, 0, -1, 5);
+  stairs(-24, 0, -1, 0, 5); stairs(24, 0, 1, 0, 5);
+  for (let i = 0, n = 0; i < 450 && n < 52; i++) {
+    const w = R(2.2, 5.5), d = R(2.2, 5.5), h = R(3.8, 7.5), x = R(-64, 64), z = R(-64, 64);
+    const m = Math.max(Math.abs(x), Math.abs(z)), s = Math.max(w, d) / 2;
+    if (!far(x, z, 0, 56, 12)) continue;
+    if (m - s > 31) { addBox(x, z, w, d, 0, h, B, 2, 'tower'); n++; }
+    else if (m + s < 23 && m - s > 10) { addBox(x, z, w, d, PH, PH + h, B, 2, 'tower'); n++; }
+  }
+}
+
+function forest() {
+  gnd(140); walls(140, 16, mc(0x284d24));
+  const wd = mc(0x6b4628), lf = mc(0x3a8435), rk = mc(0x82878f);
+  for (let i = 0; i < 55; i++) {
+    const x = R(-62, 62), z = R(-62, 62), h = R(5.5, 9.5);
+    if (!far(x, z, 0, 55, 13)) continue;
+    addBox(x, z, 1.6, 1.6, 0, h, wd, 2, 'tower');
+    addBox(x, z, 5, 5, h - 0.5, h + 1.6, lf, 2, 'decor');
+    if (i % 2 === 0) {
+      addBox(x + 2.8, z, 1.8, 1.8, 0, 1.8, rk, 2, 'step');
+      addBox(x + 4.5, z + 1, 2, 2, 0, 3.6, rk, 2, 'tower');
+    }
+  }
+  for (let i = 0; i < 18; i++) {
+    const x = R(-60, 60), z = R(-60, 60), rh = R(1.2, 2.5);
+    if (far(x, z, 0, 55, 11)) addBox(x, z, R(2.5, 4.5), R(2.5, 4.5), 0, rh, rk, 2, 'step');
+  }
+  for (let i = 0; i < 5; i++) addBox(-42, -42, 30 - i * 6, 30 - i * 6, 0, (i + 1) * 1.35, B, 2, 'step');
+}
+
+function snow() {
+  gnd(140); walls(140, 14, B);
+  for (let i = 0; i < 6; i++) addBox(0, 0, 46 - i * 7.2, 46 - i * 7.2, 0, (i + 1) * 1.4, B, 2, 'step');
+  for (let i = 0; i < 48; i++) {
+    const x = R(-64, 64), z = R(-64, 64), w = R(2.0, 3.6), h = R(4.2, 11);
+    if (Math.max(Math.abs(x), Math.abs(z)) > 25 && far(x, z, 0, 55, 11)) addBox(x, z, w, w, 0, h, B, 2, 'tower');
+  }
+}
+
+function desert() {
+  gnd(140); walls(140, 12, B);
+  const cc = mc(0x3a8545);
+  [[-34, -28], [32, -34], [0, -48]].forEach(p => {
+    for (let i = 0; i < 7; i++) addBox(p[0], p[1], 26 - i * 3.6, 26 - i * 3.6, 0, (i + 1) * 1.3, B, 2, 'step');
+  });
+  for (let i = 0; i < 36; i++) {
+    const x = R(-62, 62), z = R(-62, 62), h = R(3.2, 5);
+    if (far(x, z, 0, 55, 11) && Math.hypot(x, z + 34) > 22) {
+      addBox(x, z, 1.0, 1.0, 0, h, cc, 1.5, 'decor');
+      addBox(x + 0.9, z, 0.85, 0.75, h * 0.45, h * 0.45 + 1.7, cc, 1.5, 'decor');
+    }
+  }
+}
+
+function sky() {
+  const ring = (n, r, w, f) => {
+    for (let i = 0; i < n; i++) {
+      const a = i / n * 6.283;
+      const topY = f(i);
+      addBox(Math.cos(a) * r, Math.sin(a) * r, w, w, topY - 2.2, topY, [B, B, G0, B, B, B], 4, 'step');
+    }
+  };
+  addBox(0, 0, 20, 20, -2.2, 0, [B, B, G0, B, B, B], 4, 'step');
+  ring(8, 22, 11, i => (i % 3) * 1.2);
+  ring(16, 40, 11, i => 2 + (i % 4) * 1.4);
+  ring(10, 58, 10, i => 4.5 + (i % 3) * 1.8);
+  for (let i = 0; i < 7; i++) {
+    addBox(Math.cos(i * 0.9) * 7, Math.sin(i * 0.9) * 7, 2.2, 2.2, 0, 1.2 + i * 0.45, B, 2, 'step');
+  }
+}
+
+function canyonMaze() {
+  const S_MAP = 220;
+  gnd(S_MAP);
+  const rockDark = mc(0x6e3b26, 0.92);
+  const rockMid = mc(0x945234, 0.88);
+  const rockLight = mc(0xba6b43, 0.85);
+  const bridgeMat = mc(0x5c4228, 0.9);
+  walls(S_MAP, 24, rockDark);
+
+  const step = 19;
+  for (let gx = -85; gx <= 85; gx += step) {
+    for (let gz = -85; gz <= 85; gz += step) {
+      if (!far(gx, gz, 0, 92, 16)) continue;
+      const gap = R(2.2, 3.1);
+      const w = step - gap, d = step - gap, h = R(7, 19);
+      const mat = (Math.abs(gx + gz) % 3 === 0) ? rockDark : (Math.abs(gx) % 2 === 0 ? rockMid : rockLight);
+
+      if (rnd() < 0.38 && h > 9) {
+        const passageW = 2.4, sideW = (w - passageW) / 2;
+        addBox(gx - (passageW + sideW) / 2, gz, sideW, d, 0, h, mat, 3, 'tower');
+        addBox(gx + (passageW + sideW) / 2, gz, sideW, d, 0, h, mat, 3, 'tower');
+        addBox(gx, gz, passageW, d, 3.4, h, rockDark, 3, 'decor');
+      } else {
+        addBox(gx, gz, w, d, 0, h, mat, 3, 'tower');
+      }
+      if (gx < 70 && rnd() < 0.45) {
+        const bh = Math.min(h, 9.5);
+        addBox(gx + step / 2, gz, gap + 1.5, 2.2, bh - 0.8, bh, bridgeMat, 2, 'step');
+      }
+      if (gz < 70 && rnd() < 0.45) {
+        const bh = Math.min(h, 11.5);
+        addBox(gx, gz + step / 2, 2.2, gap + 1.5, bh - 0.8, bh, bridgeMat, 2, 'step');
+      }
+    }
+  }
+  addBox(0, 0, 26, 26, 0, 14, rockDark, 4, 'tower');
+  addBox(0, 0, 14, 14, 14, 22, rockLight, 3, 'tower');
+}
+
+function megaBunker() {
+  const S_MAP = 220;
+  gnd(S_MAP);
+  const wallM = mc(0x3a434e, 0.75);
+  const pillarM = mc(0x272e36, 0.7);
+  const crateM = mc(0x8c6239, 0.85);
+  const catwalkM = mc(0x586675, 0.6);
+  walls(S_MAP, 22, wallM);
+
+  for (let x = -90; x <= 90; x += 22) {
+    for (let z = -90; z <= 90; z += 22) {
+      if (!far(x, z, 0, 92, 16)) continue;
+      const roomW = 19.6, h = R(6, 15), door = 2.5, seg = (roomW - door) / 2;
+
+      addBox(x - (door + seg) / 2, z - roomW / 2 + 0.6, seg, 1.2, 0, h, wallM, 2.5, 'tower');
+      addBox(x + (door + seg) / 2, z - roomW / 2 + 0.6, seg, 1.2, 0, h, wallM, 2.5, 'tower');
+      addBox(x, z - roomW / 2 + 0.6, door, 1.2, 3.3, h, pillarM, 2.5, 'decor');
+
+      addBox(x - (door + seg) / 2, z + roomW / 2 - 0.6, seg, 1.2, 0, h, wallM, 2.5, 'tower');
+      addBox(x + (door + seg) / 2, z + roomW / 2 - 0.6, seg, 1.2, 0, h, wallM, 2.5, 'tower');
+      addBox(x, z + roomW / 2 - 0.6, door, 1.2, 3.3, h, pillarM, 2.5, 'decor');
+
+      addBox(x - roomW / 2 + 0.6, z - (door + seg) / 2, 1.2, seg, 0, h, wallM, 2.5, 'tower');
+      addBox(x - roomW / 2 + 0.6, z + (door + seg) / 2, 1.2, seg, 0, h, wallM, 2.5, 'tower');
+
+      addBox(x + roomW / 2 - 0.6, z - (door + seg) / 2, 1.2, seg, 0, h, wallM, 2.5, 'tower');
+      addBox(x + roomW / 2 - 0.6, z + (door + seg) / 2, 1.2, seg, 0, h, wallM, 2.5, 'tower');
+
+      addBox(x, z, roomW, roomW, h - 0.8, h, catwalkM, 3, 'step');
+      addBox(x + R(-4, 4), z + R(-4, 4), R(2.2, 4), R(2.2, 4), 0, R(1.4, 2.3), crateM, 1.5, 'step');
+    }
+  }
+}
+
+function cyberAlleys() {
+  const S_MAP = 220;
+  gnd(S_MAP);
+  const b1 = mc(0x242c3d, 0.65);
+  const b2 = mc(0x323d54, 0.65);
+  const b3 = mc(0x1b2230, 0.7);
+  const neon = mc(0x00d2ff, 0.3);
+  walls(S_MAP, 28, b3);
+
+  for (let x = -88; x <= 88; x += 22) {
+    for (let z = -88; z <= 88; z += 22) {
+      if (!far(x, z, 0, 92, 16)) continue;
+      const alley = R(2.2, 2.8);
+      const w = 22 - alley, d = 22 - alley, h = R(9, 26);
+      const mat = (Math.abs(x + z) % 3 === 0) ? b1 : ((x + z) % 2 === 0 ? b2 : b3);
+
+      addBox(x, z, w, d, 0, h, mat, 3, 'tower');
+      addBox(x, z, w + 0.4, d + 0.4, h - 0.4, h, neon, 4, 'decor');
+
+      if (x < 75 && rnd() < 0.5) {
+        const bh = Math.min(h, 14);
+        addBox(x + 11, z, alley + 1, 2.0, bh - 0.6, bh, b2, 2, 'step');
+      }
+      if (z < 75 && rnd() < 0.5) {
+        const bh = Math.min(h, 18);
+        addBox(x, z + 11, 2.0, alley + 1, bh - 0.6, bh, b1, 2, 'step');
+      }
+    }
+  }
+}
+
+const MAPS_BASE = [
+  { size: 140, sky: 0xaec8e0, g: ['#5a9b3f', ['#4a8834', '#6aae4a', '#7bbb58']], b: ['#ecebe7', '#b9b8b2'], mt: 0xf4f7fa, sp: [0, 56], gen: city },
+  { size: 220, sky: 0xe6a16c, g: ['#b5653a', ['#9e532b', '#c77346', '#d68456']], b: ['#87482b', '#5e2f19'], mt: 0xc97449, sp: [0, 92], gen: canyonMaze },
+  { size: 220, sky: 0x1d2633, g: ['#2d3540', ['#242b34', '#363f4c', '#404a59']], b: ['#475363', '#2b333d'], mt: 0x222b38, sp: [0, 92], gen: megaBunker },
+  { size: 220, sky: 0x151e30, g: ['#222834', ['#1b202a', '#29303e', '#323b4c']], b: ['#2c374b', '#19202e'], mt: 0x1e283d, sp: [0, 92], gen: cyberAlleys },
+  { size: 140, sky: 0x9fd3e8, g: ['#4f8f38', ['#3f7a2d', '#5da044', '#6aae4a']], b: ['#8a6a4a', '#5e4630'], mt: 0x6e9a6a, sp: [0, 55], gen: forest },
+  { size: 140, sky: 0xc9d8e8, g: ['#eef3f8', ['#dde7f1', '#ffffff', '#cfdcea']], b: ['#bfe3f2', '#8cc3dc'], mt: 0xffffff, sp: [0, 55], gen: snow },
+  { size: 140, sky: 0xf0d9a8, g: ['#e0c07a', ['#d4b068', '#ecd08c', '#c9a45a']], b: ['#d9b36a', '#a8844a'], mt: 0xe8c88a, sp: [0, 55], gen: desert },
+  { size: 140, sky: 0x1b1a4a, g: ['#5a9b3f', ['#4a8834', '#6aae4a', '#7bbb58']], b: ['#e8e6f4', '#a9a6d0'], mt: 0x3a3a7a, sp: [0, 0], gen: sky }
+];
+
+function loadMap(id) {
+  MI = id;
+  const m = MAPS_BASE[id];
+  if (world) scene.remove(world);
+  world = new T.Group();
+  scene.add(world);
+  boxes = [];
+  sd = 7 + id * 13;
+
+  B = new T.MeshStandardMaterial({
+    roughness: 0.85,
+    map: mk(64, x => {
+      x.fillStyle = m.b[0]; x.fillRect(0, 0, 64, 64);
+      x.strokeStyle = m.b[1]; x.lineWidth = 3; x.strokeRect(0, 0, 64, 64);
+    })
+  });
+  G0 = new T.MeshStandardMaterial({
+    roughness: 0.9,
+    map: mk(128, x => {
+      x.fillStyle = m.g[0]; x.fillRect(0, 0, 128, 128);
+      for (let i = 0; i < 900; i++) {
+        x.fillStyle = m.g[1][i % 3];
+        x.fillRect(Math.random() * 128, Math.random() * 128, 2 + Math.random() * 3, 3 + Math.random() * 5);
+      }
+    })
+  });
+
+  scene.background = new T.Color(m.sky);
+  scene.fog = new T.FogExp2(m.sky, m.size > 150 ? 0.0042 : 0.0055);
+  m.gen();
+
+  const sm = mc(m.mt, 0.95);
+  const distM = m.size * 0.88;
+  for (let i = 0; i < 14; i++) {
+    const a = i / 14 * 6.283;
+    const o = new T.Mesh(new T.IcosahedronGeometry(45 + rnd() * 28, 2), sm);
+    o.position.set(Math.cos(a) * distM, id === 7 ? -35 : 14, Math.sin(a) * distM);
+    o.scale.set(1.5, 1.2 + rnd() * 0.8, 1.5);
+    world.add(o);
+  }
+
+  if (id !== 7 && id !== 2 && id !== 3) {
+    const half = m.size / 2 - 3;
+    const N = m.size > 150 ? 1100 : 750;
+    const im = new T.InstancedMesh(new T.ConeGeometry(0.1, 0.55, 4), mc(id === 6 ? 0xb89a4a : id === 5 ? 0xdfe9f2 : 0x6cb04b), N);
+    const mm = new T.Matrix4(), tp = new T.Vector3(), pr = { r: 0.12, h: 0.55 };
+    for (let i = 0, n = 0; i < 4500 && n < N; i++) {
+      tp.set(R(-half, half), 0.01, R(-half, half));
+      if (boxes.some(b => hit(tp, pr, b))) continue;
+      const s = 0.75 + rnd();
+      mm.makeScale(s, s * (0.7 + rnd()), s);
+      mm.setPosition(tp.x, 0.22, tp.z);
+      im.setMatrixAt(n++, mm);
+    }
+    world.add(im);
+  }
+}
+
+let now = 0;
+
+function checkTowerTouch(e) {
+  const probe = 0.2;
+  const p = e.pos;
+  for (const b of boxes) {
+    if (b.kind !== 'tower') continue;
+    if (p.y + e.h <= b.y0 + 0.12 || p.y >= b.y1 + 0.05) continue;
+    if (p.z + e.r > b.z0 + 0.04 && p.z - e.r < b.z1 - 0.04) {
+      if (Math.abs((p.x + e.r) - b.x0) < probe) return { ax: 'x', dir: 1, b };
+      if (Math.abs((p.x - e.r) - b.x1) < probe) return { ax: 'x', dir: -1, b };
+    }
+    if (p.x + e.r > b.x0 + 0.04 && p.x - e.r < b.x1 - 0.04) {
+      if (Math.abs((p.z + e.r) - b.z0) < probe) return { ax: 'z', dir: 1, b };
+      if (Math.abs((p.z - e.r) - b.z1) < probe) return { ax: 'z', dir: -1, b };
+    }
+  }
+  return null;
+}
+
+function startMantle(e, wallInfo) {
+  if (!wallInfo || !wallInfo.b || wallInfo.b.kind !== 'tower') return false;
+  e.mantling = true;
+  e.mantleTimer = 0.42;
+  e.onWall = false;
+  e.mantleTargetY = wallInfo.b.y1 + 0.02;
+  const pushDir = -wallInfo.dir;
+  if (wallInfo.ax === 'x') {
+    e.mantleTargetX = wallInfo.b.x0 + (pushDir > 0 ? e.r + 0.48 : -(wallInfo.b.x1 - wallInfo.b.x0) - e.r - 0.48);
+    e.mantleTargetZ = e.pos.z;
+  } else {
+    e.mantleTargetZ = wallInfo.b.z0 + (pushDir > 0 ? e.r + 0.48 : -(wallInfo.b.z1 - wallInfo.b.z0) - e.r - 0.48);
+    e.mantleTargetX = e.pos.x;
+  }
+  return true;
+}
+
+function step(e, dt) {
+  const p = e.pos, v = e.vel;
+
+  if (e.mantling) {
+    e.mantleTimer -= dt;
+    const kM = 1 - Math.exp(-dt * 15);
+    p.y += (e.mantleTargetY - p.y) * kM;
+    p.x += (e.mantleTargetX - p.x) * kM;
+    p.z += (e.mantleTargetZ - p.z) * kM;
+    v.set(0, 0, 0);
+    if (Math.abs(e.mantleTargetY - p.y) < 0.06 || e.mantleTimer <= 0) {
+      p.y = Math.max(p.y, e.mantleTargetY);
+      e.mantling = false;
+      e.g = true;
+      e.onWall = false;
+      e.wallInfo = null;
+    }
+    return;
+  }
+
+  const wContact = !e.g ? checkTowerTouch(e) : null;
+  if (wContact) {
+    e.onWall = true;
+    e.wallInfo = wContact;
+    e.wl = wContact.ax;
+    e.ws = wContact.dir;
+    e.wt = now;
+    if (v.y < 0) v.y = 0;
+  } else {
+    e.onWall = false;
+    e.wallInfo = null;
+  }
+
+  if (!e.onWall) {
+    v.y -= 23 * dt;
+  } else {
+    const wK = Math.exp(-dt * 8.5);
+    v.x *= wK;
+    v.y *= wK;
+    v.z *= wK;
+  }
+
+  e.g = false;
+  for (const ax of ['x', 'z', 'y']) {
+    const old = p[ax];
+    p[ax] += v[ax] * dt;
+    for (const b of boxes) {
+      if (hit(p, e, b)) {
+        if (ax === 'y') {
+          if (v.y < 0) {
+            p.y = b.y1;
+            e.g = true;
+            e.onWall = false;
+            e.wallInfo = null;
+            v.x = 0;
+            v.z = 0;
+          } else {
+            p.y = b.y0 - e.h - 0.001;
+          }
+          v.y = 0;
+        } else {
+          if (v[ax] && b.kind === 'tower') {
+            e.wl = ax;
+            e.ws = Math.sign(v[ax]);
+            e.wt = now;
+            if (!e.g) {
+              e.onWall = true;
+              e.wallInfo = { ax, dir: e.ws, b };
+              if (v.y < 0) v.y = 0;
+            }
+          }
+          p[ax] = old;
+          v[ax] = 0;
+        }
+      }
+    }
+  }
+
+  if (e.g) {
+    v.x = 0;
+    v.z = 0;
+  } else if (!e.onWall) {
+    const airK = Math.exp(-dt * 0.45);
+    v.x *= airK;
+    v.z *= airK;
+  }
+
+  const s = Math.hypot(v.x, v.z);
+  if (s > 15.5) {
+    v.x *= 15.5 / s;
+    v.z *= 15.5 / s;
+  }
+}
+
+const ent = (r, h, bot, labelText = '', showAlways = false) => {
+  const e = {
+    pos: new T.Vector3(),
+    vel: new T.Vector3(),
+    r, h, bot,
+    g: false,
+    onWall: false,
+    wallInfo: null,
+    mantling: false,
+    mantleTimer: 0,
+    mantleTargetX: 0,
+    mantleTargetY: 0,
+    mantleTargetZ: 0,
+    t: 0,
+    lastPos: new T.Vector3(),
+    gr: gorilla(labelText, showAlways)
+  };
+  scene.add(e.gr.root);
+  return e;
+};
+
+const P = ent(0.36, 1.78, false, 'ТЫ', false);
+P.lg = 0; P.cl = -9; P.wt = -9;
+
+let bots = [], it = null, cd = 0, frozen = 0, safe = 0, mode = 'menu', gt = 0;
+let roundLeft = 120, roundEarned = 0, roundEnding = false;
+
+function setIt(q) {
+  it = q;
+  cd = 1.6;
+  frozen = 1.2;
+  [P, ...bots].forEach(e => skin(e.gr, e.gr.sk, e === it));
+  if (it === P && navigator.vibrate) navigator.vibrate(90);
+}
+
+// --- МУЛЬТИПЛЕЕР СОСТОЯНИЕ И СЕТЬ ---
+const MP = {
+  active: false,
+  transport: 'none', // 'ws' | 'local' | 'none'
+  roomCode: '',
+  roomName: '',
+  myId: 'local_' + Math.random().toString(36).slice(2, 8),
+  myLava: false,
+  ws: null,
+  bc: null,
+  peers: new Map(), // id -> { id, name, skin, lava, ent, targetPos, targetRy }
+  rooms: [],
+  sendTimer: 0
+};
+
+function setMpStatus(txt) {
+  const el = $('mpStatus');
+  if (el) el.textContent = txt;
+}
+
+function clearPeers() {
+  MP.peers.forEach(p => scene.remove(p.ent.gr.root));
+  MP.peers.clear();
+}
+
+function ensurePeer(info) {
+  if (!info || info.id === MP.myId) return null;
+  let peer = MP.peers.get(info.id);
+  if (!peer) {
+    const e = ent(0.36, 1.78, false, info.name || 'Друг', true);
+    e.pos.set(info.state?.x ?? 0, info.state?.y ?? 0.1, info.state?.z ?? 56);
+    e.gr.root.position.copy(e.pos);
+    peer = {
+      id: info.id,
+      name: info.name || 'Друг',
+      skin: info.skin ?? 1,
+      lava: !!info.lava,
+      ent: e,
+      targetPos: e.pos.clone(),
+      targetRy: info.state?.ry ?? 0
+    };
+    MP.peers.set(info.id, peer);
+  }
+  if (info.name) {
+    peer.name = info.name;
+    peer.ent.gr.labelText = info.name;
+  }
+  if (typeof info.skin === 'number') peer.skin = info.skin;
+  if (typeof info.lava === 'boolean') peer.lava = info.lava;
+  skin(peer.ent.gr, peer.skin, peer.lava);
+
+  if (info.state) {
+    peer.targetPos.set(info.state.x, info.state.y, info.state.z);
+    peer.ent.vel.set(info.state.vx || 0, info.state.vy || 0, info.state.vz || 0);
+    peer.ent.g = !!info.state.g;
+    peer.ent.onWall = !!info.state.onWall;
+    peer.ent.mantling = !!info.state.mantling;
+    peer.ent.gr.ph = info.state.ph || 0;
+    peer.targetRy = info.state.ry || 0;
+  }
+  return peer;
+}
+
+function renderRoomList() {
+  const box = $('mpRoomList');
+  if (!box) return;
+  if (!MP.rooms.length) {
+    box.innerHTML = '<div style="opacity:.7;font-size:12px;margin-top:6px">Список комнат пока пуст — создай сервер выше или войди по коду.</div>';
+    return;
+  }
+  box.innerHTML = MP.rooms.map(r => {
+    const mName = L10N().maps[r.map]?.[0] || ('Карта ' + (r.map + 1));
+    const modeName = r.mode === 'tag' ? 'Лава' : 'Песочница';
+    return `<div class="roomItem">
+      <div><b>${r.name}</b> <span style="color:var(--acc)">[${r.code}]</span><br><small style="opacity:.8">${mName} · ${modeName} · Игроков: ${r.players}</small></div>
+      <button class="mpBtn" data-join-code="${r.code}">Войти</button>
+    </div>`;
+  }).join('');
+  box.querySelectorAll('[data-join-code]').forEach(btn => {
+    btn.onclick = () => {
+      $('mpJoinCode').value = btn.dataset.joinCode;
+      joinMpRoom(btn.dataset.joinCode);
+    };
+  });
+}
+
+function disconnectMp() {
+  if (MP.ws) {
+    try { MP.ws.close(); } catch (e) {}
+    MP.ws = null;
+  }
+  if (MP.bc) {
+    try { MP.bc.close(); } catch (e) {}
+    MP.bc = null;
+  }
+  MP.active = false;
+  MP.transport = 'none';
+  MP.roomCode = '';
+  MP.myLava = false;
+  clearPeers();
+}
+
+function handleMpMessage(msg) {
+  if (!msg || !msg.type) return;
+  if (msg.type === 'welcome') {
+    MP.myId = msg.clientId;
+  } else if (msg.type === 'rooms') {
+    MP.rooms = msg.rooms || [];
+    renderRoomList();
+  } else if (msg.type === 'error') {
+    setMpStatus('⚠ ' + (msg.message || 'Ошибка'));
+  } else if (msg.type === 'joined') {
+    MP.active = true;
+    MP.roomCode = msg.room.code;
+    MP.roomName = msg.room.name;
+    roundLeft = msg.room.roundLeft ?? 120;
+    const meInfo = (msg.players || []).find(p => p.id === MP.myId);
+    MP.myLava = !!(meInfo && meInfo.lava);
+    clearPeers();
+    (msg.players || []).forEach(p => {
+      if (p.id !== MP.myId) ensurePeer(p);
+    });
+    startGame(msg.room.mode || 'sand', msg.room.map || 0, true);
+    skin(P.gr, S.skin, MP.myLava);
+    setMpStatus(`Подключено к комнате ${MP.roomCode}`);
+  } else if (msg.type === 'player_join') {
+    ensurePeer(msg.player);
+  } else if (msg.type === 'player_leave') {
+    const p = MP.peers.get(msg.id);
+    if (p) {
+      scene.remove(p.ent.gr.root);
+      MP.peers.delete(msg.id);
+    }
+  } else if (msg.type === 'state') {
+    ensurePeer({ id: msg.id, name: msg.name, skin: msg.skin, lava: msg.lava, state: msg.state });
+  } else if (msg.type === 'tag_update') {
+    MP.myLava = (msg.toId === MP.myId);
+    skin(P.gr, S.skin, MP.myLava);
+    MP.peers.forEach(p => {
+      p.lava = (p.id === msg.toId);
+      skin(p.ent.gr, p.skin, p.lava);
+    });
+    if (MP.myLava && navigator.vibrate) navigator.vibrate(90);
+  } else if (msg.type === 'timer') {
+    if (typeof msg.roundLeft === 'number') roundLeft = msg.roundLeft;
+  }
+}
+
+function sendMpPacket(obj) {
+  if (!MP.active) return;
+  if (MP.transport === 'ws' && MP.ws && MP.ws.readyState === WebSocket.OPEN) {
+    MP.ws.send(JSON.stringify(obj));
+  } else if (MP.transport === 'local' && MP.bc) {
+    MP.bc.postMessage({ ...obj, fromId: MP.myId });
+  }
+}
+
+function connectWsAndRun(actionPayload) {
+  const url = ($('mpWsUrl').value || '').trim();
+  if (!url) { setMpStatus('Укажи адрес WebSocket сервера'); return; }
+  S.wsUrl = url;
+  save();
+
+  if (MP.ws) {
+    try { MP.ws.close(); } catch (e) {}
+    MP.ws = null;
+  }
+  MP.transport = 'ws';
+  setMpStatus('Подключение к ' + url + '...');
+
+  let socket;
+  try {
+    socket = new WebSocket(url);
+  } catch (err) {
+    setMpStatus('Некорректный адрес сервера');
+    return;
+  }
+  MP.ws = socket;
+
+  socket.onopen = () => {
+    setMpStatus('Сервер подключён, вход в комнату...');
+    socket.send(JSON.stringify(actionPayload));
+  };
+
+  socket.onmessage = (ev) => {
+    try { handleMpMessage(JSON.parse(ev.data)); } catch (e) {}
+  };
+
+  socket.onerror = () => {
+    setMpStatus('Не удалось подключиться к серверу. Проверь сервер или выбери «2 вкладки».');
+  };
+
+  socket.onclose = () => {
+    if (MP.active && MP.transport === 'ws') {
+      setMpStatus('Соединение с сервером закрыто');
+    }
+  };
+}
+
+const localRoomsStore = new Map();
+function setupLocalChannel(actionPayload) {
+  disconnectMp();
+  MP.transport = 'local';
+  const ch = new BroadcastChannel('gorilla_mp_local_v1');
+  MP.bc = ch;
+
+  ch.onmessage = (ev) => {
+    const m = ev.data;
+    if (!m || m.fromId === MP.myId) return;
+    if (m.type === 'announce_room' && m.room) {
+      localRoomsStore.set(m.room.code, m.room);
+      MP.rooms = Array.from(localRoomsStore.values());
+      renderRoomList();
+    } else if (m.type === 'join_req' && m.code === MP.roomCode) {
+      ch.postMessage({
+        type: 'join_ack',
+        fromId: MP.myId,
+        targetId: m.fromId,
+        room: { code: MP.roomCode, name: MP.roomName, map: MI, mode: mode, roundLeft },
+        host: { id: MP.myId, name: S.nick, skin: S.skin, lava: MP.myLava, state: packMyState() }
+      });
+    } else if (m.type === 'join_ack' && m.targetId === MP.myId) {
+      MP.active = true;
+      MP.roomCode = m.room.code;
+      MP.roomName = m.room.name;
+      roundLeft = m.room.roundLeft ?? 120;
+      MP.myLava = false;
+      clearPeers();
+      ensurePeer(m.host);
+      startGame(m.room.mode, m.room.map, true);
+      skin(P.gr, S.skin, false);
+      setMpStatus('Подключено (2 вкладки): ' + MP.roomCode);
+    } else if (m.roomCode && m.roomCode === MP.roomCode) {
+      if (m.type === 'state') {
+        ensurePeer({ id: m.fromId, name: m.name, skin: m.skin, lava: m.lava, state: m.state });
+      } else if (m.type === 'tag_update') {
+        MP.myLava = (m.toId === MP.myId);
+        skin(P.gr, S.skin, MP.myLava);
+        MP.peers.forEach(p => { p.lava = (p.id === m.toId); skin(p.ent.gr, p.skin, p.lava); });
+      } else if (m.type === 'player_leave') {
+        const peer = MP.peers.get(m.fromId);
+        if (peer) { scene.remove(peer.ent.gr.root); MP.peers.delete(m.fromId); }
+      }
+    }
+  };
+
+  ch.postMessage({ type: 'query_rooms', fromId: MP.myId });
+
+  if (actionPayload.type === 'create_room') {
+    const code = Math.random().toString(36).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5).padEnd(5, 'G');
+    MP.active = true;
+    MP.roomCode = code;
+    MP.roomName = actionPayload.name;
+    MP.myLava = actionPayload.mode === 'tag';
+    const roomObj = { code, name: actionPayload.name, map: actionPayload.map, mode: actionPayload.mode, players: 1 };
+    localRoomsStore.set(code, roomObj);
+    MP.rooms = Array.from(localRoomsStore.values());
+    renderRoomList();
+    ch.postMessage({ type: 'announce_room', fromId: MP.myId, room: roomObj });
+    startGame(actionPayload.mode, actionPayload.map, true);
+    skin(P.gr, S.skin, MP.myLava);
+    setMpStatus('Комната создана (2 вкладки): Код ' + code);
+  } else if (actionPayload.type === 'join_room') {
+    const code = actionPayload.code.toUpperCase().trim();
+    if (!code) { setMpStatus('Введи код комнаты'); return; }
+    setMpStatus('Поиск комнаты ' + code + '...');
+    ch.postMessage({ type: 'join_req', fromId: MP.myId, code });
+  }
+}
+
+function packMyState() {
+  return {
+    x: +P.pos.x.toFixed(3),
+    y: +P.pos.y.toFixed(3),
+    z: +P.pos.z.toFixed(3),
+    vx: +P.vel.x.toFixed(2),
+    vy: +P.vel.y.toFixed(2),
+    vz: +P.vel.z.toFixed(2),
+    ry: +P.gr.root.rotation.y.toFixed(3),
+    g: !!P.g,
+    onWall: !!P.onWall,
+    mantling: !!P.mantling,
+    ph: +(P.gr.ph % 6.283).toFixed(2)
+  };
+}
+
+function syncMpUI() {
+  $('mpNick').value = S.nick || 'Горилла';
+  $('mpWsUrl').value = S.wsUrl || 'wss://gorilla-server-bjw8.onrender.com';
+  $('mpNetMode').value = S.netMode || 'ws';
+  $('mpWsRow').classList.toggle('hide', $('mpNetMode').value !== 'ws');
+  const loc = L10N();
+  $('mpMap').innerHTML = loc.maps.map((m, i) => `<option value="${i}">${i + 1}. ${m[0]}</option>`).join('');
+  renderRoomList();
+}
+
+$('mpNetMode').onchange = () => {
+  S.netMode = $('mpNetMode').value;
+  save();
+  $('mpWsRow').classList.toggle('hide', S.netMode !== 'ws');
+};
+
+$('mpCreateBtn').onclick = () => {
+  S.nick = ($('mpNick').value || 'Горилла').trim().slice(0, 16);
+  S.netMode = $('mpNetMode').value;
+  save();
+  const payload = {
+    type: 'create_room',
+    name: ($('mpRoomName').value || ('Сервер ' + S.nick)).trim().slice(0, 24),
+    map: +$('mpMap').value || 0,
+    mode: $('mpGameMode').value || 'sand',
+    playerName: S.nick,
+    skin: S.skin
+  };
+  if (S.netMode === 'local') setupLocalChannel(payload);
+  else connectWsAndRun(payload);
+};
+
+function joinMpRoom(codeOverride) {
+  S.nick = ($('mpNick').value || 'Горилла').trim().slice(0, 16);
+  S.netMode = $('mpNetMode').value;
+  save();
+  const code = (codeOverride || $('mpJoinCode').value || '').toUpperCase().trim();
+  const payload = {
+    type: 'join_room',
+    code,
+    playerName: S.nick,
+    skin: S.skin
+  };
+  if (S.netMode === 'local') setupLocalChannel(payload);
+  else connectWsAndRun(payload);
+}
+
+$('mpJoinBtn').onclick = () => joinMpRoom();
+$('mpRefreshBtn').onclick = () => {
+  if (S.netMode === 'ws') {
+    connectWsAndRun({ type: 'list_rooms' });
+  } else {
+    MP.rooms = Array.from(localRoomsStore.values());
+    renderRoomList();
+  }
+};
+
+function spawn() {
+  const s = MAPS_BASE[MI].sp;
+  P.pos.set(s[0], 0.05, s[1]);
+  P.vel.set(0, 0, 0);
+  P.wl = null;
+  P.onWall = false;
+  P.wallInfo = null;
+  P.mantling = false;
+  P.cl = -9;
+}
+
+function startGame(m, map, keepMp = false) {
+  if (!keepMp) disconnectMp();
+  mode = m;
+  roundEnding = false;
+  $('roundEnd').classList.add('hide');
+  bots.forEach(b => scene.remove(b.gr.root));
+  bots = [];
+  loadMap(map);
+  spawn();
+  P.gr.root.rotation.y = 0;
+  yaw = 0;
+  pitch = -0.22;
+  camDist = 4.6;
+  camOrbitYaw = 0;
+  camOrbitPitch = -0.18;
+  applyTexts();
+
+  if (m === 'tag') {
+    roundLeft = 120;
+    roundEarned = 0;
+    if (!MP.active) {
+      const half = MAPS_BASE[map].size / 2 - 10;
+      const NPC_COUNT = 30;
+      for (let i = 0; i < NPC_COUNT; i++) {
+        const bName = L10N().botLabel + ' ' + (i + 1);
+        let e = ent(0.38, 1.65, true, bName, false);
+        let placed = false;
+        for (let k = 0; k < 120; k++) {
+          e.pos.set(R(-half, half), 0.05, R(-half, half));
+          if (!boxes.some(b => hit(e.pos, e, b)) && Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) > 10) {
+            placed = true;
+            break;
+          }
+        }
+        if (!placed) {
+          e.pos.set(R(-half * 0.7, half * 0.7), 0.05, R(-half * 0.7, half * 0.7));
+        }
+        e.name = bName;
+        e.gr.sk = (i + 2) % SK_BASE.length;
+        e.lastPos.copy(e.pos);
+        e.t = Math.random() * 0.5;
+        bots.push(e);
+      }
+      skin(P.gr, S.skin, false);
+      bots.forEach(b => skin(b.gr, b.gr.sk, false));
+      it = bots[0];
+      frozen = 1.5;
+      safe = 0;
+      gt = 0;
+      setIt(it);
+    } else {
+      skin(P.gr, S.skin, MP.myLava);
+    }
+  } else {
+    skin(P.gr, S.skin, MP.active ? MP.myLava : false);
+  }
+
+  ['hud', 'pause', 'cam', 'L', 'R', 'emo'].forEach(i => $(i).classList.remove('hide'));
+  $('wallBadge').classList.add('hide');
+  $('hud').className = '';
+  $('menu').classList.add('hide');
+  $('coin').classList.add('hide');
+  $('hint').classList.remove('hide');
+  setTimeout(() => $('hint').classList.add('hide'), 8000);
+  try {
+    document.documentElement.requestFullscreen().then(() => screen.orientation.lock('landscape')).catch(() => {});
+  } catch (e) {}
+}
+
+function finishTagRound() {
+  if (roundEnding) return;
+  roundEnding = true;
+  save();
+  $('endCoins').textContent = '+' + roundEarned + ' 🪙';
+  $('roundEnd').classList.remove('hide');
+  setTimeout(() => {
+    $('roundEnd').classList.add('hide');
+    roundEnding = false;
+    toMenu();
+  }, 3000);
+}
+
+function toMenu() {
+  if (MP.active) sendMpPacket({ type: 'leave_room', roomCode: MP.roomCode });
+  disconnectMp();
+  mode = 'menu';
+  roundEnding = false;
+  save();
+  bots.forEach(b => scene.remove(b.gr.root));
+  bots = [];
+  loadMap(0);
+  spawn();
+  skin(P.gr, S.skin, false);
+  ['hud', 'wallBadge', 'pause', 'cam', 'L', 'R', 'hint', 'emo', 'wheel', 'roundEnd'].forEach(i => $(i).classList.add('hide'));
+  $('menu').classList.remove('hide');
+  $('coin').classList.remove('hide');
+  show('main');
+  coins();
+  applyTexts();
+}
+
+const coins = () => $('coin').textContent = '🪙 ' + S.coins;
+function show(id) {
+  document.querySelectorAll('.pg').forEach(p => p.classList.toggle('on', p.id === id));
+  if (id === 'shop') shop();
+  if (id === 'mp') syncMpUI();
+}
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
+document.querySelectorAll('[data-play]').forEach(b => b.onclick = () => b.dataset.play === 'sand' ? show('maps') : startGame('tag', 0));
+
+function renderMapsGrid() {
+  const loc = L10N();
+  $('mapg').innerHTML = MAPS_BASE.map((m, i) => {
+    const [mn, md] = loc.maps[i];
+    return `<div class="card">
+      <div class="sw" style="background:linear-gradient(135deg,#${m.sky.toString(16).padStart(6, '0')},${m.g[0]})"></div>
+      <b>${mn}</b>
+      <small>${md}</small>
+      <button data-m="${i}">${loc.play}</button>
+    </div>`;
+  }).join('');
+  document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => startGame('sand', +b.dataset.m));
+}
+
+function shop() {
+  const loc = L10N();
+  $('skg').innerHTML = SK_BASE.map((s, i) => {
+    const o = S.own.includes(i);
+    const sName = loc.skins[i];
+    return `<div class="card ${S.skin === i ? 'sel' : ''}">
+      <div class="sw" style="background:${s[0]}"></div>
+      <b>${sName}</b>
+      <small>${o ? (S.skin === i ? loc.equipped : loc.owned) : '🪙 ' + s[1]}</small>
+      <button data-s="${i}">${o ? (S.skin === i ? '✔' : loc.wear) : loc.buy}</button>
+    </div>`;
+  }).join('');
+  document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
+    const i = +b.dataset.s;
+    const locNow = L10N();
+    if (!S.own.includes(i)) {
+      if (S.coins < SK_BASE[i][1]) { b.textContent = locNow.noCoins; return; }
+      S.coins -= SK_BASE[i][1];
+      S.own.push(i);
+    }
+    S.skin = i;
+    skin(P.gr, i, MP.active ? MP.myLava : false);
+    save();
+    coins();
+    shop();
+  });
+}
+
+function applyTexts() {
+  const loc = L10N();
+  document.documentElement.lang = S.lang;
+  $('tTitle').textContent = loc.title;
+  $('tSub').textContent = loc.sub;
+  $('bPlay').childNodes[0].nodeValue = loc.play;
+  $('bPlaySub').textContent = loc.playSub;
+  $('bMp').childNodes[0].nodeValue = loc.mp;
+  $('bMpSub').textContent = loc.mpSub;
+  $('bShop').textContent = loc.shop;
+  $('bSet').textContent = loc.set;
+  $('tMode').textContent = loc.modeTitle;
+  $('bSand').childNodes[0].nodeValue = loc.sand;
+  $('bSandSub').textContent = loc.sandSub;
+  $('bTag').childNodes[0].nodeValue = loc.tag;
+  $('bTagSub').textContent = loc.tagSub;
+  $('bBackMode').textContent = loc.back;
+  $('bBackMp').textContent = loc.back;
+  $('tMaps').textContent = loc.mapsTitle;
+  $('bBackMaps').textContent = loc.back;
+  $('tShop').textContent = loc.shopTitle;
+  $('bBackShop').textContent = loc.back;
+  $('tSet').textContent = loc.setTitle;
+  $('lSens').textContent = loc.sens;
+  $('lLang').textContent = loc.langLabel;
+  $('langBtn').textContent = loc.langVal;
+  $('lQ').textContent = loc.qLabel;
+  $('q').textContent = S.q ? loc.qHigh : loc.qLow;
+  $('lVw').textContent = loc.vwLabel;
+  $('vw').textContent = loc.views[S.view % loc.views.length];
+  $('lSw').textContent = loc.swLabel;
+  $('sw').textContent = S.swap ? loc.swSwap : loc.swNorm;
+  $('lRst').textContent = loc.rstLabel;
+  if (!rc) $('rst').textContent = loc.rstBtn;
+  $('bBackSet').textContent = loc.back;
+  $('pause').textContent = loc.menuBtn;
+  $('cam').textContent = loc.camPrefix + loc.views[S.view % loc.views.length];
+  $('hint').innerHTML = loc.hint;
+  $('endTitle').textContent = loc.endTitle;
+  $('endSub').textContent = loc.endSub;
+  $('endBack').textContent = loc.endBack;
+  $('rot').textContent = loc.rot;
+  $('L').childNodes[1].nodeValue = loc.leftStick;
+  $('R').childNodes[1].nodeValue = loc.rightStick;
+  renderMapsGrid();
+  if (!$('shop').classList.contains('hide') && $('shop').classList.contains('on')) shop();
+}
+
+function setUI() {
+  $('sens').value = S.sens;
+  applyTexts();
+}
+$('sens').oninput = e => { S.sens = +e.target.value; save(); };
+$('langBtn').onclick = () => {
+  S.lang = (S.lang === 'ru') ? 'en' : 'ru';
+  save();
+  setUI();
+  [P, ...bots].forEach(q => skin(q.gr, q.gr.sk, q === it));
+};
+$('q').onclick = () => { S.q ^= 1; save(); rs(); setUI(); };
+$('sw').onclick = () => { S.swap ^= 1; save(); setUI(); };
+$('vw').onclick = () => { S.view = (S.view + 1) % 5; save(); setUI(); };
+
+let rc = 0;
+$('rst').onclick = e => {
+  const loc = L10N();
+  if (!rc) { rc = 1; e.target.textContent = loc.rstSure; return; }
+  S = { coins: 150, own: [0, 1], skin: 1, sens: 1, q: 1, view: 2, swap: 1, lang: S.lang, nick: 'Горилла', wsUrl: 'wss://gorilla-server-bjw8.onrender.com', netMode: 'ws' };
+  save(); rc = 0;
+  skin(P.gr, 1, false); coins(); setUI();
+};
+
+$('pause').onclick = toMenu;
+$('cam').onclick = () => {
+  S.view = (S.view + 1) % 5;
+  save();
+  setUI();
+};
+
+const EC = [[1.5, 1.5, 1.2], [0, 1.6, 1.2], [0, 0, 1.2], [0, 0, 0], [0, 0, 0]];
+const emo = { i: -1, t: 0 };
+function buildEmoteWheel() {
+  const loc = L10N();
+  $('wheel').innerHTML = loc.emotes.map((e, i) => {
+    const a = i / 7 * 6.283;
+    return `<button data-e="${i}" style="left:${Math.sin(a) * 105}px;top:${-Math.cos(a) * 105}px">${e[0]}<small>${e[1]}</small></button>`;
+  }).join('');
+  document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => {
+    emo.i = +b.dataset.e;
+    emo.t = 3;
+    $('wheel').classList.add('hide');
+  });
+}
+buildEmoteWheel();
+$('emo').onclick = () => {
+  buildEmoteWheel();
+  $('wheel').classList.toggle('hide');
+};
+
+const HL = { id: 'L', x: 0, y: 0, rdy: true, kick: 0, holdTime: 0 };
+const HR = { id: 'R', x: 0, y: 0, rdy: true, kick: 0, holdTime: 0 };
+
+function stick(el, h) {
+  const k = el.querySelector('i');
+  let id = null;
+  const set = e => {
+    const r = el.getBoundingClientRect();
+    let dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2;
+    const m = Math.hypot(dx, dy);
+    if (m > 46) { dx *= 46 / m; dy *= 46 / m; }
+    h.x = dx / 46;
+    h.y = dy / 46;
+    k.style.transform = `translate(${dx}px,${dy}px)`;
+  };
+  el.addEventListener('pointerdown', e => { id = e.pointerId; el.setPointerCapture(id); set(e); $('hint').classList.add('hide'); });
+  el.addEventListener('pointermove', e => { if (e.pointerId === id) set(e); });
+  const up = e => { if (e.pointerId !== id) return; id = null; h.x = h.y = 0; h.holdTime = 0; k.style.transform = ''; };
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+}
+stick($('L'), HL);
+stick($('R'), HR);
+
+let yaw = 0, pitch = -0.22, lid = null, lx = 0, ly = 0;
+let camDist = 4.6, camOrbitYaw = 0, camOrbitPitch = -0.18;
+const cvs = ren.domElement;
+cvs.addEventListener('pointerdown', e => { lid = e.pointerId; lx = e.clientX; ly = e.clientY; cvs.setPointerCapture(lid); });
+cvs.addEventListener('pointermove', e => {
+  if (e.pointerId !== lid || mode === 'menu' || roundEnding) return;
+  const dx = e.clientX - lx;
+  const dy = e.clientY - ly;
+  if (S.view === 4) {
+    camOrbitYaw -= dx * 0.0065 * S.sens;
+    camOrbitPitch = cl(camOrbitPitch - dy * 0.0055 * S.sens, -1.25, 0.95);
+  } else {
+    yaw -= dx * 0.005 * S.sens;
+    pitch = cl(pitch - dy * 0.005 * S.sens, -1.3, 1.3);
+  }
+  lx = e.clientX;
+  ly = e.clientY;
+});
+cvs.addEventListener('wheel', e => {
+  if (mode === 'menu') return;
+  camDist = cl(camDist + e.deltaY * 0.004, 1.6, 11.0);
+}, { passive: true });
+cvs.addEventListener('pointerup', () => lid = null);
+cvs.addEventListener('pointercancel', () => lid = null);
+
+function wallSideStep(sideInput) {
+  const alongX = P.wl === 'z' ? 1 : 0;
+  const alongZ = P.wl === 'x' ? 1 : 0;
+  const fwdX = -Math.sin(yaw);
+  const fwdZ = -Math.cos(yaw);
+  const rightX = Math.cos(yaw);
+  const rightZ = -Math.sin(yaw);
+
+  let dirAlong = (rightX * alongX + rightZ * alongZ) * sideInput;
+  if (Math.abs(dirAlong) < 0.25) {
+    const signCam = (fwdX * alongX + fwdZ * alongZ) >= 0 ? 1 : -1;
+    dirAlong = signCam * sideInput;
+  }
+  const moveSign = Math.sign(dirAlong) || 1;
+  const speed = 6.2 * Math.min(1, Math.abs(sideInput) * 1.25);
+  if (P.wl === 'x') P.vel.z = moveSign * speed;
+  if (P.wl === 'z') P.vel.x = moveSign * speed;
+}
+
+function calmWalkStep(h, dt) {
+  if (P.mantling || P.onWall) return false;
+  if (h.y < -0.25 && (P.g || now - P.lg < 0.12)) {
+    h.holdTime += dt;
+    if (h.holdTime > 0.14) {
+      const pull = Math.min(1, (-h.y - 0.2) / 0.75);
+      const walkSpd = 3.2 + pull * 1.8;
+      const sideSpd = 2.4 * h.x;
+      const fwdX = -Math.sin(yaw);
+      const fwdZ = -Math.cos(yaw);
+      const rightX = Math.cos(yaw);
+      const rightZ = -Math.sin(yaw);
+      P.vel.x = fwdX * walkSpd + rightX * sideSpd;
+      P.vel.z = fwdZ * walkSpd + rightZ * sideSpd;
+      return true;
+    }
+  } else {
+    h.holdTime = 0;
+  }
+  return false;
+}
+
+function proc(h, dt) {
+  if (P.mantling) return;
+  const walkingCalmly = calmWalkStep(h, dt);
+  const m = Math.hypot(h.x, h.y);
+
+  if (m > 0.45 && h.rdy) {
+    h.rdy = false;
+
+    if (P.onWall) {
+      h.kick = 1;
+      P.cl = now;
+
+      if (h.id === 'L' && h.y < -0.35 && P.wallInfo && P.wallInfo.b && P.wallInfo.b.kind === 'tower') {
+        const topY = P.wallInfo.b.y1;
+        if (P.pos.y + P.h >= topY - 0.58) {
+          startMantle(P, P.wallInfo);
+          return;
+        }
+      }
+
+      if (h.y < -0.35) {
+        P.vel.y = Math.max(P.vel.y, 6.2 * Math.min(1, (-h.y) * 1.3));
+        if (P.wl) P.vel[P.wl] = P.ws * 2.2;
+      }
+
+      if (Math.abs(h.x) > 0.4) {
+        wallSideStep(h.x);
+        if (h.y <= -0.25) P.vel.y = Math.max(P.vel.y, 3.6);
+      }
+
+      if (h.y > 0.45) {
+        P.onWall = false;
+        P.wallInfo = null;
+        P.vel.y = -2.2;
+        if (P.wl) P.vel[P.wl] = -P.ws * 6.8;
+      }
+      return;
+    }
+
+    if (!walkingCalmly && (P.g || now - P.lg < 0.2)) {
+      h.kick = 1;
+      if (h.y < -0.45) {
+        const up = 3.1;
+        const f = 8.6 * Math.min(1, -h.y * 1.25);
+        const l = 5.2 * h.x;
+        P.vel.y = Math.max(P.vel.y, 0) + up;
+        P.vel.x += -Math.sin(yaw) * f + Math.cos(yaw) * l;
+        P.vel.z += -Math.cos(yaw) * f - Math.sin(yaw) * l;
+      } else {
+        const sy = h.y;
+        const up = 7.6 * Math.max(sy, 0);
+        const f = 3.4 * Math.max(sy, 0) + 5.6 * Math.max(-sy, 0);
+        const l = 5.2 * h.x;
+        P.vel.y = Math.max(P.vel.y, 0) + up;
+        P.vel.x += -Math.sin(yaw) * f + Math.cos(yaw) * l;
+        P.vel.z += -Math.cos(yaw) * f - Math.sin(yaw) * l;
+      }
+    }
+  } else if (m < 0.22) {
+    h.rdy = true;
+  }
+}
+
+function ai(b, dt) {
+  b.t -= dt;
+  if (b.mantling) return;
+
+  if (b.onWall) {
+    if (b.wallInfo && b.wallInfo.b && b.wallInfo.b.kind === 'tower' && b.pos.y + b.h >= b.wallInfo.b.y1 - 0.5) {
+      startMantle(b, b.wallInfo);
+      return;
+    }
+    if (b.t <= 0) {
+      b.t = 0.24 + Math.random() * 0.1;
+      b.cl = now;
+      b.vel.y = 5.4;
+      if (b.wl) b.vel[b.wl] = b.ws * 2.6;
+      const side = (Math.random() < 0.5 ? -1 : 1) * 4.5;
+      if (b.wl === 'x') b.vel.z = side;
+      if (b.wl === 'z') b.vel.x = side;
+    }
+    return;
+  }
+
+  if (!b.g || b.t > 0 || (it === b && frozen > 0)) return;
+
+  const moved = Math.hypot(b.pos.x - b.lastPos.x, b.pos.z - b.lastPos.z);
+  b.lastPos.copy(b.pos);
+  const isStuck = moved < 0.45;
+
+  b.t = 0.45 + Math.random() * 0.35;
+  let dx = 0, dz = 0, targetY = b.pos.y;
+
+  if (it === b) {
+    let bestScore = 1e9, target = null;
+    [P, ...bots].forEach(q => {
+      if (q === b) return;
+      const d = Math.hypot(q.pos.x - b.pos.x, q.pos.z - b.pos.z);
+      const score = d + Math.abs(q.pos.y - b.pos.y) * 1.4;
+      if (score < bestScore) { bestScore = score; target = q; }
+    });
+    if (target) {
+      const tx = target.pos.x + target.vel.x * 0.35;
+      const tz = target.pos.z + target.vel.z * 0.35;
+      dx = tx - b.pos.x;
+      dz = tz - b.pos.z;
+      targetY = target.pos.y;
+    }
+  } else {
+    const half = MAPS_BASE[MI].size / 2 - 14;
+    const distToIt = Math.hypot(b.pos.x - it.pos.x, b.pos.z - it.pos.z);
+    if (distToIt < 38) {
+      dx = (b.pos.x - it.pos.x) / (distToIt + 0.1);
+      dz = (b.pos.z - it.pos.z) / (distToIt + 0.1);
+      if (Math.abs(b.pos.x) > half) dx -= Math.sign(b.pos.x) * 1.4;
+      if (Math.abs(b.pos.z) > half) dz -= Math.sign(b.pos.z) * 1.4;
+    } else {
+      dx = Math.random() - 0.5;
+      dz = Math.random() - 0.5;
+    }
+  }
+
+  let a = Math.atan2(dz, dx);
+  a += isStuck ? (Math.random() < 0.5 ? 1 : -1) * (1.2 + Math.random() * 0.9) : (Math.random() - 0.5) * 0.45;
+
+  const sp = (it === b ? 7.4 : 7.8) + (isStuck ? 1.2 : 0);
+  const jumpY = (targetY > b.pos.y + 1.2 || isStuck) ? 9.8 : 8.2;
+  b.vel.set(Math.cos(a) * sp, jumpY, Math.sin(a) * sp);
+}
+
+function pose(g, i, th, z, curl, k) {
+  const a = g.sh[i], e = g.el[i], c = Array.isArray(curl) ? curl : [curl, curl, curl];
+  a.rotation.x += (th - a.rotation.x) * k;
+  a.rotation.z += (z - a.rotation.z) * k;
+  e.rotation.x += (0.05 + Math.max(0, th - 1.6) * 0.7 - e.rotation.x) * k;
+  g.fi[i].forEach((f, j) => {
+    const v = c[j >> 1] * (j & 1 ? 0.8 : 1);
+    f.rotation.x += (v - f.rotation.x) * k;
+  });
+}
+
+function animBody(e, dt, face) {
+  const g = e.gr, v = e.vel, k = 1 - Math.exp(-dt * 14), s = Math.hypot(v.x, v.z);
+  g.root.position.copy(e.pos);
+  if (face !== null) {
+    let d = face - g.root.rotation.y;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    g.root.rotation.y += d * k;
+  }
+  const Ry = g.root.rotation.y;
+  const vf = -v.x * Math.sin(Ry) - v.z * Math.cos(Ry);
+  const vs = v.x * Math.cos(Ry) - v.z * Math.sin(Ry);
+  g.inner.rotation.x += (cl(-vf * 0.032, -0.35, 0.35) - g.inner.rotation.x) * k;
+  g.inner.rotation.z += (cl(-vs * 0.028, -0.28, 0.28) - g.inner.rotation.z) * k;
+  g.inner.position.y = 1.02 + (e.g ? Math.sin(now * 11) * 0.025 * Math.min(1, s / 4) : 0.04);
+  g.inner.scale.y = 1 + cl(v.y * 0.01, -0.1, 0.1);
+  g.ph += dt * 9 * Math.min(1, s / 5);
+  if (g.sk === 20 && !g.lava) {
+    g.fur.color.setHSL(0.15 + (now * 0.1 % 1) * 0.8, 0.75, 0.52);
+  }
+  if (g.marker && g.marker.sprite.visible && g.lava) {
+    g.marker.sprite.position.y = 2.08 + Math.sin(now * 8) * 0.08;
+  }
+}
+
+const hud = $('hud'), wallBadge = $('wallBadge'), clock = new T.Clock(), tv = new T.Vector3();
+let svt = 0;
+
+function formatTime(sec) {
+  const s = Math.max(0, Math.ceil(sec));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return m + ':' + (r < 10 ? '0' : '') + r;
+}
+
+function updateCamera(dt) {
+  const f = tv.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)).clone();
+  const c = P.pos.clone();
+  c.y += 1.48;
+
+  if (S.view === 0) {
+    cam.position.set(P.pos.x - Math.sin(yaw) * 0.12, P.pos.y + 1.58, P.pos.z - Math.cos(yaw) * 0.12);
+    cam.rotation.set(pitch, yaw, 0);
+  } else if (S.view === 1) {
+    const frontDist = 2.7;
+    const fx = -Math.sin(yaw);
+    const fz = -Math.cos(yaw);
+    cam.position.set(P.pos.x + fx * frontDist, P.pos.y + 1.45, P.pos.z + fz * frontDist);
+    cam.lookAt(P.pos.x, P.pos.y + 1.32, P.pos.z);
+  } else if (S.view === 2) {
+    let dist = 4.8;
+    for (let s = 0.4; s <= 4.8; s += 0.35) {
+      tv.copy(c).addScaledVector(f, -s);
+      if (boxes.some(b => tv.x > b.x0 && tv.x < b.x1 && tv.z > b.z0 && tv.z < b.z1 && tv.y > b.y0 && tv.y < b.y1)) {
+        dist = Math.max(0.75, s - 0.45);
+        break;
+      }
+    }
+    cam.position.copy(c).addScaledVector(f, -dist);
+    cam.rotation.set(pitch, yaw, 0);
+  } else if (S.view === 3) {
+    const sideOffset = new T.Vector3(Math.cos(yaw) * 0.48, 0.12, -Math.sin(yaw) * 0.48);
+    const anchor = c.clone().add(sideOffset);
+    let dist = 2.15;
+    for (let s = 0.3; s <= 2.15; s += 0.25) {
+      tv.copy(anchor).addScaledVector(f, -s);
+      if (boxes.some(b => tv.x > b.x0 && tv.x < b.x1 && tv.z > b.z0 && tv.z < b.z1 && tv.y > b.y0 && tv.y < b.y1)) {
+        dist = Math.max(0.65, s - 0.35);
+        break;
+      }
+    }
+    cam.position.copy(anchor).addScaledVector(f, -dist);
+    cam.lookAt(c.x + sideOffset.x * 0.4, c.y - 0.08, c.z + sideOffset.z * 0.4);
+  } else {
+    const ox = Math.sin(camOrbitYaw) * Math.cos(camOrbitPitch) * camDist;
+    const oy = -Math.sin(camOrbitPitch) * camDist;
+    const oz = Math.cos(camOrbitYaw) * Math.cos(camOrbitPitch) * camDist;
+    cam.position.set(c.x + ox, Math.max(0.4, c.y + oy), c.z + oz);
+    cam.lookAt(c.x, c.y - 0.15, c.z);
+  }
+
+  const fv = (S.view === 0) ? 84 : (S.view === 3 ? 74 : 70);
+  if (cam.fov !== fv) { cam.fov = fv; cam.updateProjectionMatrix(); }
+}
+
+function loop() {
+  requestAnimationFrame(loop);
+  const dt = Math.min(clock.getDelta(), 0.033);
+  now += dt;
+  const k = 1 - Math.exp(-dt * 20);
+  const loc = L10N();
+
+  sun.position.set(P.pos.x + 38, P.pos.y + 72, P.pos.z + 28);
+  sun.target.position.copy(P.pos);
+
+  if (mode === 'menu') {
+    P.gr.root.rotation.y += dt * 0.65;
+    P.gr.root.position.copy(P.pos);
+    P.gr.inner.position.y = 1.02 + Math.sin(now * 2) * 0.02;
+    pose(P.gr, 0, 0.08 + Math.sin(now * 1.3) * 0.06, -0.52, 0.28, k);
+    pose(P.gr, 1, 0.08 - Math.sin(now * 1.3) * 0.06, 0.52, 0.28, k);
+    if (P.gr.sk === 20) P.gr.fur.color.setHSL(0.15 + (now * 0.1 % 1) * 0.8, 0.75, 0.52);
+    if (cam.fov !== 70) { cam.fov = 70; cam.updateProjectionMatrix(); }
+    cam.position.set(P.pos.x - 1.15, P.pos.y + 1.55, P.pos.z + 4.1);
+    cam.lookAt(P.pos.x - 1.15, P.pos.y + 1.25, P.pos.z);
+    ren.render(scene, cam);
+    return;
+  }
+
+  if (!roundEnding) {
+    cd -= dt;
+    frozen -= dt;
+
+    proc(HL, dt);
+    proc(HR, dt);
+
+    step(P, dt);
+    if (P.g) P.lg = now;
+    if (P.pos.y < -14) spawn();
+  }
+
+  const showTowerBadge = (P.onWall || P.mantling) && (!P.wallInfo || !P.wallInfo.b || P.wallInfo.b.kind === 'tower');
+  wallBadge.classList.toggle('hide', !showTowerBadge);
+  if (showTowerBadge) {
+    wallBadge.textContent = P.mantling ? loc.wallMantle : loc.wallTower;
+  }
+
+  const RA = S.swap ? 0 : 1, LA = 1 - RA;
+  const clm = showTowerBadge || (now - P.cl < 0.15);
+  if (emo.t > 0) {
+    emo.t -= dt;
+    if (Math.hypot(HL.x, HL.y) > 0.5 || Math.hypot(HR.x, HR.y) > 0.5) emo.t = 0;
+  }
+  const E = emo.t > 0 ? emo.i : -1;
+
+  [[HL, LA], [HR, RA]].forEach(([h, i]) => {
+    h.kick = Math.max(0, h.kick - dt * 5);
+    const m = Math.hypot(h.x, h.y), s = i ? 1 : -1;
+    let th = cl(1.15 - (h.y > 0 ? h.y * 1.9 : h.y * 0.8) - h.kick * 0.8, -1.2, 2.4);
+    let z = s * 0.28 + h.x * 0.9;
+    let c = 0.2 + m * 0.8 + h.kick * 0.6;
+
+    if (clm) {
+      th = 2.25 - h.y * 0.45 - h.kick * 0.45;
+      z = s * 0.18 + h.x * 0.55;
+      c = 0.95;
+    } else if (E >= 0) {
+      if (E === 5) { th = 2.7; z = s * 0.3; c = [0, 0, 0]; }
+      else if (E === 6) { th = 1.2 + Math.sin(now * 7 + i * 3.1); z = s * 0.2; c = 0.4; }
+      else if (i === RA) { th = 1.9; z = 0.2; c = EC[E]; if (E === 4) z = 0.3 + Math.sin(now * 9) * 0.5; }
+    }
+    pose(P.gr, i, th, z, c, k);
+  });
+
+  const wallSpeed = P.onWall ? Math.hypot(P.vel.x, P.vel.z) : 0;
+  const faceAngle = P.onWall && wallSpeed < 0.6 && P.wl
+    ? (P.wl === 'x' ? (P.ws > 0 ? Math.PI / 2 : -Math.PI / 2) : (P.ws > 0 ? 0 : Math.PI))
+    : yaw;
+  animBody(P, dt, faceAngle);
+  if (E === 6) {
+    P.gr.inner.rotation.z = Math.sin(now * 7) * 0.25;
+    P.gr.inner.position.y += Math.abs(Math.sin(now * 7)) * 0.15;
+  }
+
+  // --- ОБНОВЛЕНИЕ ДРУГИХ ИГРОКОВ В МУЛЬТИПЛЕЕРЕ ---
+  if (MP.active) {
+    MP.sendTimer += dt;
+    if (MP.sendTimer >= 0.06) {
+      MP.sendTimer = 0;
+      sendMpPacket({
+        type: 'state',
+        roomCode: MP.roomCode,
+        name: S.nick,
+        skin: S.skin,
+        lava: MP.myLava,
+        state: packMyState()
+      });
+    }
+
+    MP.peers.forEach(peer => {
+      const pe = peer.ent;
+      const lerpK = 1 - Math.exp(-dt * 16);
+      pe.pos.lerp(peer.targetPos, lerpK);
+      const sp = Math.hypot(pe.vel.x, pe.vel.z);
+      const g = pe.gr;
+      if (pe.onWall || pe.mantling) {
+        pose(g, 0, 2.3 + Math.sin(now * 14) * 0.35, -0.15, 0.9, k);
+        pose(g, 1, 2.3 - Math.sin(now * 14) * 0.35, 0.15, 0.9, k);
+      } else {
+        const sw = pe.g ? Math.sin(g.ph) * 0.9 * Math.min(1, sp) : 0, up = pe.g ? 0 : 0.5;
+        pose(g, 0, 1.1 + sw + up, -0.28, 0.4, k);
+        pose(g, 1, 1.1 - sw + up, 0.28, 0.4, k);
+      }
+      animBody(pe, dt, peer.targetRy);
+
+      if (mode === 'tag' && !roundEnding && cd <= 0 && MP.myLava && !peer.lava) {
+        if (Math.hypot(pe.pos.x - P.pos.x, pe.pos.z - P.pos.z) < 1.25 && Math.abs(pe.pos.y - P.pos.y) < 1.75) {
+          MP.myLava = false;
+          peer.lava = true;
+          cd = 1.6;
+          S.coins += 5;
+          roundEarned += 5;
+          save();
+          skin(P.gr, S.skin, false);
+          skin(peer.ent.gr, peer.skin, true);
+          sendMpPacket({ type: 'tag_pass', roomCode: MP.roomCode, targetId: peer.id, toId: peer.id });
+        }
+      }
+    });
+  }
+
+  if (mode === 'tag') {
+    if (!roundEnding && !MP.active) {
+      roundLeft -= dt;
+      if (roundLeft <= 0) {
+        roundLeft = 0;
+        finishTagRound();
+      }
+    }
+
+    if (!MP.active) {
+      bots.forEach(b => {
+        if (!roundEnding) {
+          ai(b, dt);
+          step(b, dt);
+        }
+        const s = Math.hypot(b.vel.x, b.vel.z), g = b.gr;
+        const bClimb = b.onWall || b.mantling || (now - b.cl < 0.18);
+        if (bClimb) {
+          pose(g, 0, 2.3 + Math.sin(now * 14) * 0.35, -0.15, 0.9, k);
+          pose(g, 1, 2.3 - Math.sin(now * 14) * 0.35, 0.15, 0.9, k);
+        } else {
+          const sw = b.g ? Math.sin(g.ph) * 0.9 * Math.min(1, s) : 0, up = b.g ? 0 : 0.5;
+          pose(g, 0, 1.1 + sw + up, -0.28, 0.4, k);
+          pose(g, 1, 1.1 - sw + up, 0.28, 0.4, k);
+        }
+        animBody(b, dt, s > 0.8 ? Math.atan2(-b.vel.x, -b.vel.z) : null);
+      });
+
+      if (!roundEnding && cd <= 0) {
+        for (const q of [P, ...bots]) {
+          if (q === it) continue;
+          if (Math.hypot(q.pos.x - it.pos.x, q.pos.z - it.pos.z) < 1.22 && Math.abs(q.pos.y - it.pos.y) < 1.75) {
+            if (it === P) {
+              S.coins += 5;
+              roundEarned += 5;
+              save();
+            }
+            setIt(q);
+            break;
+          }
+        }
+      }
+      if (!roundEnding && it !== P) {
+        safe += dt;
+        gt += dt;
+        if (gt >= 3) {
+          gt = 0;
+          S.coins += 2;
+          roundEarned += 2;
+        }
+      }
+      hud.className = it === P ? 'it' : '';
+      hud.innerHTML = '⏱ ' + formatTime(roundLeft) + ' · ' + (it === P
+        ? loc.youLava
+        : loc.runLava + '<b style="color:#ff9e5e">' + (it.name || loc.botLabel) + '</b>') + ' · +' + roundEarned + ' 🪙';
+    } else {
+      hud.className = MP.myLava ? 'it' : '';
+      hud.innerHTML = `🌐 [${MP.roomCode}] · ⏱ ${formatTime(roundLeft)} · ` + (MP.myLava ? loc.youLava : loc.runLava + '🌐');
+    }
+    if ((svt += dt) > 5) { svt = 0; save(); }
+  } else {
+    hud.textContent = (MP.active ? `🌐 [${MP.roomCode}] · ` : loc.sandHud) + loc.maps[MI][0];
+  }
+
+  updateCamera(dt);
+  ren.render(scene, cam);
+}
+
+setUI();
+skin(P.gr, S.skin, false);
+toMenu();
+loop();
+</script>
+</body>
+</html> 
