@@ -16,11 +16,11 @@
   --bd:rgba(255,255,255,.16);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#141d2b;touch-action:none;-webkit-user-select:none;user-select:none;font-family:'Rubik',system-ui,sans-serif;color:var(--ink)}
-canvas{display:block;width:100%;height:100%}
+html,body{margin:0;height:100%;overflow:hidden;background:#141d2b;-webkit-user-select:none;user-select:none;font-family:'Rubik',system-ui,sans-serif;color:var(--ink)}
+canvas{display:block;width:100%;height:100%;touch-action:none}
 h1,h2,.big{font-family:'Bungee',Impact,system-ui,sans-serif;font-weight:400;margin:0;letter-spacing:.5px}
 button,input,select{font:inherit;color:inherit}
-button{border:0;cursor:pointer;transition:transform .08s ease,filter .12s ease}
+button{border:0;cursor:pointer;touch-action:manipulation;transition:transform .08s ease,filter .12s ease}
 button:active{transform:scale(.96)}
 
 .b{background:linear-gradient(180deg,#ffc94d,#f59e1b);color:#261500;font-family:'Bungee',Impact,system-ui;font-size:19px;padding:12px 24px;border-radius:14px;box-shadow:0 4px 0 #9e6108,0 8px 18px rgba(0,0,0,.35);display:block;margin:9px 0;min-width:240px;text-align:left}
@@ -87,17 +87,17 @@ input[type=range]{width:46%;accent-color:var(--acc)}
 <div id="menu">
  <div class="pg on" id="main">
   <h1 class="big" style="font-size:50px;color:var(--acc);text-shadow:0 4px 0 #7a4a08" id="tTitle">ГОРИЛЛА</h1>
-  <div style="opacity:.85;margin-bottom:10px;font-size:14px" id="tSub">Паркур руками • Лазание по башням • 30 NPC</div>
-  <button class="b" data-go="mode" id="bPlay">Играть<small id="bPlaySub">Песочница на 8 картах или Догонялки (2 мин)</small></button>
-  <button class="b" data-go="mp" id="bMp">Мультиплеер<small id="bMpSub">Создать сервер или зайти к другу по коду комнаты</small></button>
+  <div style="opacity:.85;margin-bottom:10px;font-size:14px" id="tSub">Паркур руками • Лазание по башням • Мультиплеер</div>
+  <button class="b" data-go="mode" id="bPlay"><span class="lbl">Играть</span><small id="bPlaySub">Песочница на 8 картах или Догонялки (2 мин)</small></button>
+  <button class="b" data-go="mp" id="bMp"><span class="lbl">Мультиплеер</span><small id="bMpSub">Создать сервер или зайти к другу по коду комнаты</small></button>
   <button class="b s" data-go="shop" id="bShop">Магазин скинов</button>
   <button class="b s" data-go="set" id="bSet">Настройки</button>
  </div>
 
  <div class="pg" id="mode">
   <h2 id="tMode">Выбери режим</h2>
-  <button class="b" data-play="sand" id="bSand">Песочница<small id="bSandSub">Свободный паркур по любой из 8 локаций</small></button>
-  <button class="b" data-play="tag" id="bTag">Догонялки (Лава — 2 мин)<small id="bTagSub">30 ботов-горилл, раунд 120 сек и награда монетами</small></button>
+  <button class="b" data-play="sand" id="bSand"><span class="lbl">Песочница</span><small id="bSandSub">Свободный паркур по любой из 8 локаций</small></button>
+  <button class="b" data-play="tag" id="bTag"><span class="lbl">Догонялки (Лава — 2 мин)</span><small id="bTagSub">30 ботов-горилл, раунд 120 сек и награда монетами</small></button>
   <button class="b s" data-go="main" id="bBackMode">Назад</button>
  </div>
 
@@ -190,22 +190,31 @@ input[type=range]{width:46%;accent-color:var(--acc)}
   </div>
 </div>
 
-<div class="stick hide" id="L"><i></i>Л</div>
-<div class="stick hide" id="R"><i></i>П</div>
+<div class="stick hide" id="L"><i></i><span class="stLbl">Л</span></div>
+<div class="stick hide" id="R"><i></i><span class="stLbl">П</span></div>
 <button class="tb hide" id="emo" style="top:auto;bottom:calc(154px + env(safe-area-inset-bottom,0px));right:calc(32px + env(safe-area-inset-right,0px));font-size:24px;border-radius:50%;width:54px;height:54px;padding:0">🖐</button>
 <div id="wheel" class="hide"></div>
 <div id="rot">Поверни телефон горизонтально 📱↻</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
+window.addEventListener('error', (e) => {
+  console.error('Game error:', e.message);
+});
+
 const T = THREE, $ = id => document.getElementById(id), cl = (x, a, b) => Math.max(a, Math.min(b, x));
 
 let S = {
   coins: 150, own: [0, 1], skin: 1, sens: 1, q: 1, view: 2, swap: 1, lang: 'ru',
   nick: 'Горилла', wsUrl: 'wss://gorilla-server-bjw8.onrender.com', netMode: 'ws'
 };
-try { Object.assign(S, JSON.parse(localStorage.getItem('gorilla_mp_v1') || '{}')); } catch (e) {}
-const save = () => { try { localStorage.setItem('gorilla_mp_v1', JSON.stringify(S)); } catch (e) {} };
+try {
+  const raw = localStorage.getItem('gorilla_mp_v1');
+  if (raw) Object.assign(S, JSON.parse(raw));
+} catch (e) {}
+const save = () => {
+  try { localStorage.setItem('gorilla_mp_v1', JSON.stringify(S)); } catch (e) {}
+};
 
 const LOC = {
   ru: {
@@ -377,7 +386,7 @@ cam.rotation.order = 'YXZ';
 function rs() {
   ren.setPixelRatio(S.q ? Math.min(devicePixelRatio, 2) : 1);
   ren.setSize(innerWidth, innerHeight);
-  cam.aspect = innerWidth / innerHeight;
+  cam.aspect = innerWidth / (innerHeight || 1);
   cam.updateProjectionMatrix();
 }
 addEventListener('resize', rs);
@@ -388,7 +397,7 @@ scene.add(hemiLight);
 
 const sun = new T.DirectionalLight(0xfff5e4, 1.05);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(1024, 1024);
 const sc = sun.shadow.camera;
 sc.left = sc.bottom = -55;
 sc.right = sc.top = 55;
@@ -407,7 +416,7 @@ function mk(w, fn, near) {
   fn(c.getContext('2d'));
   const t = new T.CanvasTexture(c);
   t.wrapS = t.wrapT = T.RepeatWrapping;
-  t.anisotropy = 8;
+  t.anisotropy = 4;
   if (near) t.magFilter = t.minFilter = T.NearestFilter;
   return t;
 }
@@ -415,10 +424,10 @@ function mk(w, fn, near) {
 const furTex = mk(128, x => {
   x.fillStyle = '#dcdcdc';
   x.fillRect(0, 0, 128, 128);
-  for (let i = 0; i < 4200; i++) {
+  for (let i = 0; i < 2400; i++) {
     const v = 165 + (Math.random() * 88) | 0;
     x.fillStyle = `rgb(${v},${v},${v})`;
-    x.fillRect(Math.random() * 128, Math.random() * 128, 1.3, 2.5 + Math.random() * 4);
+    x.fillRect(Math.random() * 128, Math.random() * 128, 1.4, 3 + Math.random() * 3.5);
   }
 });
 furTex.repeat.set(6, 8);
@@ -426,7 +435,7 @@ furTex.repeat.set(6, 8);
 const furBump = mk(128, x => {
   x.fillStyle = '#808080';
   x.fillRect(0, 0, 128, 128);
-  for (let i = 0; i < 3600; i++) {
+  for (let i = 0; i < 2000; i++) {
     const v = 90 + (Math.random() * 140) | 0;
     x.fillStyle = `rgb(${v},${v},${v})`;
     x.fillRect(Math.random() * 128, Math.random() * 128, 1.4, 3 + Math.random() * 4);
@@ -446,7 +455,7 @@ dcv.height = 736;
     x.clip();
     x.fillStyle = col;
     x.fillRect(0, 0, 512, 736);
-    for (let i = 0; i < 1600; i++) {
+    for (let i = 0; i < 1200; i++) {
       const v = 165 + (R() * 75) | 0;
       x.fillStyle = `rgb(${v},${v},${v + 5})`;
       x.fillRect(cx - rx + R() * rx * 2, cy - ry + R() * ry * 2, 2.5, 4);
@@ -504,7 +513,7 @@ dcv.height = 736;
   x.stroke();
 }
 const decT = new T.CanvasTexture(dcv);
-decT.anisotropy = 8;
+decT.anisotropy = 4;
 
 const GRAYM = new T.MeshStandardMaterial({
   color: 0x9ea4ae,
@@ -779,6 +788,8 @@ function gorilla(labelText = '', showAlways = false) {
   return { root, inner, fur, sh, el, fi, ph: 0, sk: 1, lava: false, marker, labelText, showAlways };
 }
 
+let mode = 'menu';
+
 function skin(g, i, lava) {
   const loc = L10N();
   g.sk = i;
@@ -1050,7 +1061,7 @@ function loadMap(id) {
     roughness: 0.9,
     map: mk(128, x => {
       x.fillStyle = m.g[0]; x.fillRect(0, 0, 128, 128);
-      for (let i = 0; i < 900; i++) {
+      for (let i = 0; i < 600; i++) {
         x.fillStyle = m.g[1][i % 3];
         x.fillRect(Math.random() * 128, Math.random() * 128, 2 + Math.random() * 3, 3 + Math.random() * 5);
       }
@@ -1073,10 +1084,10 @@ function loadMap(id) {
 
   if (id !== 7 && id !== 2 && id !== 3) {
     const half = m.size / 2 - 3;
-    const N = m.size > 150 ? 1100 : 750;
+    const N = m.size > 150 ? 900 : 650;
     const im = new T.InstancedMesh(new T.ConeGeometry(0.1, 0.55, 4), mc(id === 6 ? 0xb89a4a : id === 5 ? 0xdfe9f2 : 0x6cb04b), N);
     const mm = new T.Matrix4(), tp = new T.Vector3(), pr = { r: 0.12, h: 0.55 };
-    for (let i = 0, n = 0; i < 4500 && n < N; i++) {
+    for (let i = 0, n = 0; i < 4000 && n < N; i++) {
       tp.set(R(-half, half), 0.01, R(-half, half));
       if (boxes.some(b => hit(tp, pr, b))) continue;
       const s = 0.75 + rnd();
@@ -1243,7 +1254,7 @@ const ent = (r, h, bot, labelText = '', showAlways = false) => {
 const P = ent(0.36, 1.78, false, 'ТЫ', false);
 P.lg = 0; P.cl = -9; P.wt = -9;
 
-let bots = [], it = null, cd = 0, frozen = 0, safe = 0, mode = 'menu', gt = 0;
+let bots = [], it = null, cd = 0, frozen = 0, safe = 0, gt = 0;
 let roundLeft = 120, roundEarned = 0, roundEnding = false;
 
 function setIt(q) {
@@ -1254,7 +1265,6 @@ function setIt(q) {
   if (it === P && navigator.vibrate) navigator.vibrate(90);
 }
 
-// --- МУЛЬТИПЛЕЕР СОСТОЯНИЕ И СЕТЬ ---
 const MP = {
   active: false,
   transport: 'none',
@@ -1672,9 +1682,6 @@ function startGame(m, map, keepMp = false) {
   $('coin').classList.add('hide');
   $('hint').classList.remove('hide');
   setTimeout(() => $('hint').classList.add('hide'), 8000);
-  try {
-    document.documentElement.requestFullscreen().then(() => screen.orientation.lock('landscape')).catch(() => {});
-  } catch (e) {}
 }
 
 function finishTagRound() {
@@ -1715,8 +1722,11 @@ function show(id) {
   if (id === 'shop') shop();
   if (id === 'mp') syncMpUI();
 }
-document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
-document.querySelectorAll('[data-play]').forEach(b => b.onclick = () => b.dataset.play === 'sand' ? show('maps') : startGame('tag', 0));
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => show(b.dataset.go)));
+document.querySelectorAll('[data-play]').forEach(b => b.addEventListener('click', () => {
+  if (b.dataset.play === 'sand') show('maps');
+  else startGame('tag', 0);
+}));
 
 function renderMapsGrid() {
   const loc = L10N();
@@ -1729,7 +1739,7 @@ function renderMapsGrid() {
       <button data-m="${i}">${loc.play}</button>
     </div>`;
   }).join('');
-  document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => startGame('sand', +b.dataset.m));
+  document.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => startGame('sand', +b.dataset.m)));
 }
 
 function shop() {
@@ -1744,7 +1754,7 @@ function shop() {
       <button data-s="${i}">${o ? (S.skin === i ? '✔' : loc.wear) : loc.buy}</button>
     </div>`;
   }).join('');
-  document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => {
     const i = +b.dataset.s;
     const locNow = L10N();
     if (!S.own.includes(i)) {
@@ -1757,7 +1767,15 @@ function shop() {
     save();
     coins();
     shop();
-  });
+  }));
+}
+
+function setBtnText(btnId, text) {
+  const el = $(btnId);
+  if (!el) return;
+  const sp = el.querySelector('.lbl');
+  if (sp) sp.textContent = text;
+  else el.textContent = text;
 }
 
 function applyTexts() {
@@ -1765,16 +1783,16 @@ function applyTexts() {
   document.documentElement.lang = S.lang;
   $('tTitle').textContent = loc.title;
   $('tSub').textContent = loc.sub;
-  $('bPlay').childNodes[0].nodeValue = loc.play;
+  setBtnText('bPlay', loc.play);
   $('bPlaySub').textContent = loc.playSub;
-  $('bMp').childNodes[0].nodeValue = loc.mp;
+  setBtnText('bMp', loc.mp);
   $('bMpSub').textContent = loc.mpSub;
   $('bShop').textContent = loc.shop;
   $('bSet').textContent = loc.set;
   $('tMode').textContent = loc.modeTitle;
-  $('bSand').childNodes[0].nodeValue = loc.sand;
+  setBtnText('bSand', loc.sand);
   $('bSandSub').textContent = loc.sandSub;
-  $('bTag').childNodes[0].nodeValue = loc.tag;
+  setBtnText('bTag', loc.tag);
   $('bTagSub').textContent = loc.tagSub;
   $('bBackMode').textContent = loc.back;
   $('bBackMp').textContent = loc.back;
@@ -1802,8 +1820,8 @@ function applyTexts() {
   $('endSub').textContent = loc.endSub;
   $('endBack').textContent = loc.endBack;
   $('rot').textContent = loc.rot;
-  $('L').childNodes[1].nodeValue = loc.leftStick;
-  $('R').childNodes[1].nodeValue = loc.rightStick;
+  $('L').querySelector('.stLbl').textContent = loc.leftStick;
+  $('R').querySelector('.stLbl').textContent = loc.rightStick;
   renderMapsGrid();
   if (!$('shop').classList.contains('hide') && $('shop').classList.contains('on')) shop();
 }
@@ -2253,7 +2271,6 @@ function loop() {
     P.gr.inner.position.y += Math.abs(Math.sin(now * 7)) * 0.15;
   }
 
-  // --- ОБНОВЛЕНИЕ ДРУГИХ ИГРОКОВ В МУЛЬТИПЛЕЕРЕ ---
   if (MP.active) {
     MP.sendTimer += dt;
     if (MP.sendTimer >= 0.06) {
